@@ -70,8 +70,6 @@ local NoclipEnabled = false
 local NoclipConnection = nil
 local InstantInteractEnabled = false
 local InstantInteractConnection = nil
-local MapESPEnabled = false
-local MapESPConnection = nil
 
 Player.CharacterAdded:Connect(function(newChar)
     Character = newChar
@@ -190,16 +188,6 @@ function StartAutoJump()
                 end
             end
         end)
-    end
-end
-
-local function SetMapTransparency(transparency)
-    for _, part in pairs(workspace:GetDescendants()) do
-        if part:IsA("BasePart") and not part:FindFirstAncestorOfClass("Model") then
-            pcall(function()
-                part.LocalTransparencyModifier = transparency
-            end)
-        end
     end
 end
 
@@ -582,52 +570,6 @@ GeneralTab:AddToggle({
 })
 
 GeneralTab:AddLabel("════════════════════════")
-GeneralTab:AddLabel("  地 图 透 视")
-GeneralTab:AddLabel("════════════════════════")
-
-GeneralTab:AddToggle({
-    Name = "开启地图透视",
-    Default = false,
-    Callback = function(Value)
-        MapESPEnabled = Value
-        if Value then
-            SetMapTransparency(0.1)
-            MapESPConnection = game:GetService("RunService").Heartbeat:Connect(function()
-                if MapESPEnabled then
-                    SetMapTransparency(0.1)
-                end
-            end)
-            print("地图透视已开启")
-            OrionLib:MakeNotification({Name = "✅ 已开启", Content = "地图透视已开启", Image = "rbxassetid://4483345998", Time = 2})
-        else
-            if MapESPConnection then
-                MapESPConnection:Disconnect()
-                MapESPConnection = nil
-            end
-            SetMapTransparency(0)
-            print("地图透视已关闭")
-            OrionLib:MakeNotification({Name = "❌ 已关闭", Content = "地图透视已关闭", Image = "rbxassetid://4483345998", Time = 2})
-        end
-    end
-})
-
-GeneralTab:AddSlider({
-    Name = "透视透明度",
-    Min = 0,
-    Max = 1,
-    Default = 0.1,
-    Color = Color3.fromRGB(100, 200, 255),
-    Increment = 0.05,
-    ValueName = "透明度",
-    Callback = function(Value)
-        if MapESPEnabled then
-            SetMapTransparency(Value)
-        end
-        print("透明度已设为:", Value)
-    end
-})
-
-GeneralTab:AddLabel("════════════════════════")
 GeneralTab:AddLabel("  重 生")
 GeneralTab:AddLabel("════════════════════════")
 
@@ -665,7 +607,9 @@ GeneralTab:AddButton({
         loadstring(game:HttpGet("https://raw.githubusercontent.com/nvkob1/rbxscripts/refs/heads/main/FlingGUI/FlingGUI.lua"))()
         print("全能甩飞已加载")
     end
-})-- ==================== 飞行标签页 ====================
+})
+
+-- ==================== 飞行标签页 ====================
 local FlyTab = Window:MakeTab({
     Name = "飞行",
     Icon = "rbxassetid://4483345998",
@@ -696,9 +640,7 @@ FlyTab:AddLabel("═════════════════════
 FlyTab:AddLabel("  操 作 说 明")
 FlyTab:AddLabel("  祖国人：按提示操作")
 FlyTab:AddLabel("  Akbarshox V3：按提示操作")
-FlyTab:AddLabel("════════════════════════")
-
--- ==================== 人物透视标签页 ====================
+FlyTab:AddLabel("════════════════════════")-- ==================== 人物透视标签页 ====================
 local ESPTab = Window:MakeTab({
     Name = "人物透视",
     Icon = "rbxassetid://4483345998",
@@ -1050,7 +992,9 @@ ESPTab:AddLabel("  高亮：玩家身上发光")
 ESPTab:AddLabel("  射线：指向玩家")
 ESPTab:AddLabel("  名字+距离：头顶显示")
 ESPTab:AddLabel("  每个功能独立开关")
-ESPTab:AddLabel("════════════════════════")-- ==================== 物品透视标签页 ====================
+ESPTab:AddLabel("════════════════════════")
+
+-- ==================== 物品透视标签页 ====================
 local ItemTab = Window:MakeTab({
     Name = "物品透视",
     Icon = "rbxassetid://4483345998",
@@ -1302,9 +1246,7 @@ ItemTab:AddLabel("  门透视：绿色高亮标记门")
 ItemTab:AddLabel("  物品高亮：黄色发光标记")
 ItemTab:AddLabel("  名称：显示物品名字")
 ItemTab:AddLabel("  距离：显示离你多远")
-ItemTab:AddLabel("════════════════════════")
-
--- ==================== NPC透视标签页 ====================
+ItemTab:AddLabel("════════════════════════")-- ==================== NPC透视标签页 ====================
 local NPCTab = Window:MakeTab({
     Name = "NPC透视",
     Icon = "rbxassetid://4483345998",
@@ -1485,7 +1427,9 @@ local function CreateNPCESP(npc)
         end)
         table.insert(NPCConnections, conn)
     end
-endlocal function UpdateNPCESP()
+end
+
+local function UpdateNPCESP()
     ClearNPCESP()
     if not NPCBoxEnabled and not NPCTracerEnabled and not NPCNameEnabled and not NPCDistEnabled then
         return
@@ -1972,9 +1916,7 @@ AimbotTab:AddLabel("════════════════════
 AimbotTab:AddLabel("  说 明")
 AimbotTab:AddLabel("  点击按钮加载自瞄")
 AimbotTab:AddLabel("  按脚本提示操作")
-AimbotTab:AddLabel("════════════════════════")
-
--- ==================== 脚本仓库标签页 ====================
+AimbotTab:AddLabel("════════════════════════")-- ==================== 脚本仓库标签页 ====================
 local ScriptTab = Window:MakeTab({
     Name = "脚本仓库",
     Icon = "rbxassetid://4483345998",
