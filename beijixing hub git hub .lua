@@ -1,7 +1,2029 @@
--- 简单移速测试
+-- 加载Orion库
+local OrionLib = loadstring(game:HttpGet("https://raw.githubusercontent.com/Qanuir/orion-ui/refs/heads/main/source.lua"))()
+
+-- 创建主窗口
+local Window = OrionLib:MakeWindow({
+    Name = "北极星",
+    HidePremium = false,
+    SaveConfig = true,
+    ConfigFolder = "MyScript"
+})
+
+-- 创建公告标签页
+local AnnouncementTab = Window:MakeTab({
+    Name = "公告",
+    Icon = "rbxassetid://4483345998",
+    PremiumOnly = false
+})
+
+AnnouncementTab:AddLabel("════════════════════════")
+AnnouncementTab:AddLabel("  欢 迎 使 用 北 极 星")
+AnnouncementTab:AddLabel("════════════════════════")
+AnnouncementTab:AddLabel("  本脚本由无数个日夜")
+AnnouncementTab:AddLabel("  交错制作而成")
+AnnouncementTab:AddLabel("  谢谢您的游玩！")
+AnnouncementTab:AddLabel("════════════════════════")
+AnnouncementTab:AddLabel("  ✨ 制作团队 ✨")
+AnnouncementTab:AddLabel("════════════════════════")
+AnnouncementTab:AddLabel("  主程序：开发者")
+AnnouncementTab:AddLabel("  测试：测试团队")
+AnnouncementTab:AddLabel("  美术：设计组")
+AnnouncementTab:AddLabel("  特别感谢：所有玩家")
+AnnouncementTab:AddLabel("════════════════════════")
+
+-- ==================== 通用标签页 ====================
+local GeneralTab = Window:MakeTab({
+    Name = "通用",
+    Icon = "rbxassetid://4483345998",
+    PremiumOnly = false
+})
+
+GeneralTab:AddLabel("════════════════════════")
+GeneralTab:AddLabel("  功 能 列 表")
+GeneralTab:AddLabel("════════════════════════")
+
 local Player = game.Players.LocalPlayer
 local Character = Player.Character or Player.CharacterAdded:Wait()
 local Humanoid = Character:WaitForChild("Humanoid")
+local Camera = workspace.CurrentCamera
 
-Humanoid.WalkSpeed = 50
-print("移速已改为50，当前移速:", Humanoid.WalkSpeed)
+local InfiniteJumpEnabled = false
+local JumpConnection = nil
+local CurrentWalkSpeed = 16
+local SpeedMode = 1
+local AutoJumpEnabled = false
+local AutoJumpConnection = nil
+local AutoJumpSpeed = 0.5
+local AutoJumpTimer = 0
+local CameraWallEnabled = false
+local TouchFlingEnabled = false
+local FlingPower = 100
+local TouchConnection = nil
+local SpinEnabled = false
+local SpinSpeed = 0
+local SpinSpeedMode = 1
+local SpinSpeed2 = 0
+local SpinConnection = nil
+local NoFallDamageEnabled = false
+local NoFallConnection = nil
+local NoclipEnabled = false
+local NoclipConnection = nil
+local InstantInteractEnabled = false
+local InstantInteractConnection = nil
+
+Player.CharacterAdded:Connect(function(newChar)
+    Character = newChar
+    Humanoid = newChar:WaitForChild("Humanoid")
+    if InfiniteJumpEnabled then
+        Humanoid:SetStateEnabled(Enum.HumanoidStateType.Jumping, true)
+    end
+    if Humanoid and CurrentWalkSpeed then
+        Humanoid.WalkSpeed = CurrentWalkSpeed
+    end
+    if SpinEnabled then
+        SpinConnection = game:GetService("RunService").Heartbeat:Connect(function()
+            if SpinEnabled and Character and Character:FindFirstChild("HumanoidRootPart") then
+                local currentSpeed = (SpinSpeedMode == 2) and SpinSpeed2 or SpinSpeed
+                Character.HumanoidRootPart.CFrame = Character.HumanoidRootPart.CFrame * CFrame.Angles(0, math.rad(currentSpeed), 0)
+            end
+        end)
+    end
+    if TouchFlingEnabled then
+        SetupTouchFling()
+    end
+    if NoFallDamageEnabled then
+        SetupNoFall()
+    end
+    if NoclipEnabled then
+        SetupNoclip()
+    end
+end)
+
+function SetupTouchFling()
+    if TouchConnection then
+        TouchConnection:Disconnect()
+        TouchConnection = nil
+    end
+    if not TouchFlingEnabled then return end
+    local char = Player.Character
+    if not char then return end
+    local rootPart = char:FindFirstChild("HumanoidRootPart")
+    if not rootPart then return end
+    TouchConnection = rootPart.Touched:Connect(function(hit)
+        if not TouchFlingEnabled then return end
+        if not hit or not hit.Parent then return end
+        local targetChar = hit.Parent
+        if not targetChar:FindFirstChild("Humanoid") then
+            targetChar = hit.Parent.Parent
+            if not targetChar or not targetChar:FindFirstChild("Humanoid") then
+                return
+            end
+        end
+        if targetChar == char then return end
+        local targetPlayer = game.Players:GetPlayerFromCharacter(targetChar)
+        if not targetPlayer or targetPlayer == Player then return end
+        local root = targetChar:FindFirstChild("HumanoidRootPart")
+        if root then
+            local bv = Instance.new("BodyVelocity")
+            bv.Velocity = Vector3.new(
+                math.random(-FlingPower, FlingPower),
+                math.random(FlingPower * 0.5, FlingPower * 1.5),
+                math.random(-FlingPower, FlingPower)
+            )
+            bv.MaxForce = Vector3.new(math.huge, math.huge, math.huge)
+            bv.Parent = root
+            game:GetService("Debris"):AddItem(bv, 0.5)
+            print("甩飞了:", targetPlayer.Name)
+        end
+    end)
+end
+
+function SetupNoFall()
+    if NoFallConnection then
+        NoFallConnection:Disconnect()
+        NoFallConnection = nil
+    end
+    if not NoFallDamageEnabled then return end
+    NoFallConnection = game:GetService("RunService").Heartbeat:Connect(function()
+        if NoFallDamageEnabled and Character and Character:FindFirstChild("Humanoid") then
+            local humanoid = Character.Humanoid
+            if humanoid and humanoid:GetState() == Enum.HumanoidStateType.FallingDown then
+                humanoid:ChangeState(Enum.HumanoidStateType.Landed)
+            end
+        end
+    end)
+end
+
+function SetupNoclip()
+    if NoclipConnection then
+        NoclipConnection:Disconnect()
+        NoclipConnection = nil
+    end
+    if not NoclipEnabled then return end
+    NoclipConnection = game:GetService("RunService").Heartbeat:Connect(function()
+        if not NoclipEnabled then return end
+        local char = Player.Character
+        if not char then return end
+        for _, part in pairs(char:GetDescendants()) do
+            if part:IsA("BasePart") then
+                part.CanCollide = false
+            end
+        end
+    end)
+end
+
+function StartAutoJump()
+    if AutoJumpConnection then
+        AutoJumpConnection:Disconnect()
+        AutoJumpConnection = nil
+    end
+    if AutoJumpEnabled then
+        AutoJumpTimer = 0
+        AutoJumpConnection = game:GetService("RunService").Heartbeat:Connect(function(deltaTime)
+            if AutoJumpEnabled and Humanoid and Humanoid.Parent then
+                AutoJumpTimer = AutoJumpTimer + deltaTime
+                if Humanoid.FloorMaterial ~= Enum.Material.Air and AutoJumpTimer >= AutoJumpSpeed then
+                    Humanoid:ChangeState(Enum.HumanoidStateType.Jumping)
+                    AutoJumpTimer = 0
+                end
+            end
+        end)
+    end
+end
+
+GeneralTab:AddToggle({
+    Name = "无限跳跃",
+    Default = false,
+    Callback = function(Value)
+        InfiniteJumpEnabled = Value
+        if Value then
+            Humanoid:SetStateEnabled(Enum.HumanoidStateType.Jumping, true)
+            if not JumpConnection then
+                JumpConnection = game:GetService("UserInputService").JumpRequest:Connect(function()
+                    if InfiniteJumpEnabled and Humanoid and Humanoid.Parent then
+                        Humanoid:ChangeState(Enum.HumanoidStateType.Jumping)
+                    end
+                end)
+            end
+            print("无限跳跃已开启")
+            OrionLib:MakeNotification({Name = "✅ 已开启", Content = "无限跳跃已开启", Image = "rbxassetid://4483345998", Time = 2})
+        else
+            if JumpConnection then
+                JumpConnection:Disconnect()
+                JumpConnection = nil
+            end
+            print("无限跳跃已关闭")
+            OrionLib:MakeNotification({Name = "❌ 已关闭", Content = "无限跳跃已关闭", Image = "rbxassetid://4483345998", Time = 2})
+        end
+    end
+})
+
+GeneralTab:AddSlider({
+    Name = "第一版移速 (上限360)",
+    Min = 16,
+    Max = 360,
+    Default = 16,
+    Color = Color3.fromRGB(100, 200, 255),
+    Increment = 1,
+    ValueName = "速度",
+    Callback = function(Value)
+        if SpeedMode == 1 then
+            CurrentWalkSpeed = Value
+            if Humanoid then
+                Humanoid.WalkSpeed = Value
+            end
+            print("第一版移速已设为:", Value)
+        end
+    end
+})
+
+GeneralTab:AddSlider({
+    Name = "第二版移速 (上限999)",
+    Min = 16,
+    Max = 999,
+    Default = 16,
+    Color = Color3.fromRGB(255, 200, 100),
+    Increment = 1,
+    ValueName = "速度",
+    Callback = function(Value)
+        if SpeedMode == 2 then
+            CurrentWalkSpeed = Value
+            if Humanoid then
+                Humanoid.WalkSpeed = Value
+            end
+            print("第二版移速已设为:", Value)
+        end
+    end
+})
+
+GeneralTab:AddToggle({
+    Name = "启用第二版移速",
+    Default = false,
+    Callback = function(Value)
+        SpeedMode = Value and 2 or 1
+        local mode = SpeedMode == 1 and "第一版移速" or "第二版移速"
+        print("已切换到", mode)
+        OrionLib:MakeNotification({Name = "🔄 已切换", Content = mode, Image = "rbxassetid://4483345998", Time = 2})
+    end
+})
+
+GeneralTab:AddSlider({
+    Name = "视野控制 (FOV)",
+    Min = 70,
+    Max = 120,
+    Default = 70,
+    Color = Color3.fromRGB(0, 255, 255),
+    Increment = 1,
+    ValueName = "°",
+    Callback = function(Value)
+        if Camera then
+            Camera.FieldOfView = Value
+            print("视野已设为:", Value, "°")
+        end
+    end
+})
+
+GeneralTab:AddButton({
+    Name = "重置视野 (70°)",
+    Callback = function()
+        if Camera then
+            Camera.FieldOfView = 70
+            print("视野已重置为70°")
+        end
+    end
+})
+
+GeneralTab:AddToggle({
+    Name = "凝固视角",
+    Default = false,
+    Callback = function(Value)
+        CameraWallEnabled = Value
+        if Camera then
+            if Value then
+                Camera.CameraType = Enum.CameraType.Scriptable
+                print("凝固视角已开启")
+                OrionLib:MakeNotification({Name = "✅ 已开启", Content = "凝固视角已开启", Image = "rbxassetid://4483345998", Time = 2})
+            else
+                Camera.CameraType = Enum.CameraType.Custom
+                print("凝固视角已关闭")
+                OrionLib:MakeNotification({Name = "❌ 已关闭", Content = "凝固视角已关闭", Image = "rbxassetid://4483345998", Time = 2})
+            end
+        end
+    end
+})
+
+GeneralTab:AddToggle({
+    Name = "自动跳跃",
+    Default = false,
+    Callback = function(Value)
+        AutoJumpEnabled = Value
+        if Value then
+            StartAutoJump()
+            print("自动跳跃已开启，间隔:", AutoJumpSpeed, "秒")
+            OrionLib:MakeNotification({Name = "✅ 已开启", Content = "自动跳跃已开启", Image = "rbxassetid://4483345998", Time = 2})
+        else
+            if AutoJumpConnection then
+                AutoJumpConnection:Disconnect()
+                AutoJumpConnection = nil
+            end
+            print("自动跳跃已关闭")
+            OrionLib:MakeNotification({Name = "❌ 已关闭", Content = "自动跳跃已关闭", Image = "rbxassetid://4483345998", Time = 2})
+        end
+    end
+})
+
+GeneralTab:AddSlider({
+    Name = "自动跳跃速度",
+    Min = 0.01,
+    Max = 1,
+    Default = 0.5,
+    Color = Color3.fromRGB(255, 200, 0),
+    Increment = 0.01,
+    ValueName = "秒",
+    Callback = function(Value)
+        AutoJumpSpeed = Value
+        print("自动跳跃间隔已设为:", Value, "秒")
+        if AutoJumpEnabled then
+            StartAutoJump()
+        end
+    end
+})
+
+GeneralTab:AddLabel("════════════════════════")
+GeneralTab:AddLabel("  人 物 旋 转")
+GeneralTab:AddLabel("════════════════════════")
+
+GeneralTab:AddToggle({
+    Name = "开启人物旋转",
+    Default = false,
+    Callback = function(Value)
+        SpinEnabled = Value
+        if Value then
+            if SpinConnection then
+                SpinConnection:Disconnect()
+                SpinConnection = nil
+            end
+            SpinConnection = game:GetService("RunService").Heartbeat:Connect(function()
+                if SpinEnabled and Character and Character:FindFirstChild("HumanoidRootPart") then
+                    local currentSpeed = (SpinSpeedMode == 2) and SpinSpeed2 or SpinSpeed
+                    Character.HumanoidRootPart.CFrame = Character.HumanoidRootPart.CFrame * CFrame.Angles(0, math.rad(currentSpeed), 0)
+                end
+            end)
+            print("人物旋转已开启，速度:", (SpinSpeedMode == 2) and SpinSpeed2 or SpinSpeed)
+            OrionLib:MakeNotification({Name = "✅ 已开启", Content = "人物旋转已开启", Image = "rbxassetid://4483345998", Time = 2})
+        else
+            if SpinConnection then
+                SpinConnection:Disconnect()
+                SpinConnection = nil
+            end
+            print("人物旋转已关闭")
+            OrionLib:MakeNotification({Name = "❌ 已关闭", Content = "人物旋转已关闭", Image = "rbxassetid://4483345998", Time = 2})
+        end
+    end
+})
+
+GeneralTab:AddSlider({
+    Name = "第一版旋转速度 (上限120)",
+    Min = 0,
+    Max = 120,
+    Default = 0,
+    Color = Color3.fromRGB(255, 100, 200),
+    Increment = 1,
+    ValueName = "°/秒",
+    Callback = function(Value)
+        SpinSpeed = Value
+        print("第一版旋转速度已设为:", Value, "°/秒")
+    end
+})
+
+GeneralTab:AddToggle({
+    Name = "启用第二版旋转",
+    Default = false,
+    Callback = function(Value)
+        SpinSpeedMode = Value and 2 or 1
+        local mode = SpinSpeedMode == 1 and "第一版旋转" or "第二版旋转"
+        print("已切换到", mode)
+        OrionLib:MakeNotification({Name = "🔄 已切换", Content = mode, Image = "rbxassetid://4483345998", Time = 2})
+    end
+})
+
+GeneralTab:AddSlider({
+    Name = "第二版旋转速度 (上限999)",
+    Min = 0,
+    Max = 999,
+    Default = 0,
+    Color = Color3.fromRGB(200, 100, 255),
+    Increment = 1,
+    ValueName = "°/秒",
+    Callback = function(Value)
+        SpinSpeed2 = Value
+        print("第二版旋转速度已设为:", Value, "°/秒")
+    end
+})
+
+GeneralTab:AddLabel("════════════════════════")
+GeneralTab:AddLabel("  触 碰 甩 飞")
+GeneralTab:AddLabel("════════════════════════")
+
+GeneralTab:AddToggle({
+    Name = "触碰甩飞 (碰人就飞)",
+    Default = false,
+    Callback = function(Value)
+        TouchFlingEnabled = Value
+        if Value then
+            SetupTouchFling()
+            print("触碰甩飞已开启，力量:", FlingPower)
+            OrionLib:MakeNotification({Name = "✅ 已开启", Content = "触碰甩飞已开启", Image = "rbxassetid://4483345998", Time = 2})
+        else
+            if TouchConnection then
+                TouchConnection:Disconnect()
+                TouchConnection = nil
+            end
+            print("触碰甩飞已关闭")
+            OrionLib:MakeNotification({Name = "❌ 已关闭", Content = "触碰甩飞已关闭", Image = "rbxassetid://4483345998", Time = 2})
+        end
+    end
+})
+
+GeneralTab:AddSlider({
+    Name = "甩飞力量",
+    Min = 20,
+    Max = 500,
+    Default = 100,
+    Color = Color3.fromRGB(255, 150, 0),
+    Increment = 10,
+    ValueName = "力量",
+    Callback = function(Value)
+        FlingPower = Value
+        print("甩飞力量已设为:", Value)
+    end
+})
+
+GeneralTab:AddLabel("════════════════════════")
+GeneralTab:AddLabel("  穿 墙")
+GeneralTab:AddLabel("════════════════════════")
+
+GeneralTab:AddToggle({
+    Name = "开启穿墙",
+    Default = false,
+    Callback = function(Value)
+        NoclipEnabled = Value
+        if Value then
+            SetupNoclip()
+            print("穿墙已开启")
+            OrionLib:MakeNotification({Name = "✅ 已开启", Content = "穿墙已开启", Image = "rbxassetid://4483345998", Time = 2})
+        else
+            if NoclipConnection then
+                NoclipConnection:Disconnect()
+                NoclipConnection = nil
+            end
+            local char = Player.Character
+            if char then
+                for _, part in pairs(char:GetDescendants()) do
+                    if part:IsA("BasePart") then
+                        part.CanCollide = true
+                    end
+                end
+            end
+            print("穿墙已关闭")
+            OrionLib:MakeNotification({Name = "❌ 已关闭", Content = "穿墙已关闭", Image = "rbxassetid://4483345998", Time = 2})
+        end
+    end
+})
+
+GeneralTab:AddLabel("════════════════════════")
+GeneralTab:AddLabel("  防 摔 落 伤 害")
+GeneralTab:AddLabel("════════════════════════")
+
+GeneralTab:AddToggle({
+    Name = "开启防摔落",
+    Default = false,
+    Callback = function(Value)
+        NoFallDamageEnabled = Value
+        if Value then
+            SetupNoFall()
+            print("防摔落已开启")
+            OrionLib:MakeNotification({Name = "✅ 已开启", Content = "防摔落已开启", Image = "rbxassetid://4483345998", Time = 2})
+        else
+            if NoFallConnection then
+                NoFallConnection:Disconnect()
+                NoFallConnection = nil
+            end
+            print("防摔落已关闭")
+            OrionLib:MakeNotification({Name = "❌ 已关闭", Content = "防摔落已关闭", Image = "rbxassetid://4483345998", Time = 2})
+        end
+    end
+})
+
+GeneralTab:AddLabel("════════════════════════")
+GeneralTab:AddLabel("  秒 互 动")
+GeneralTab:AddLabel("════════════════════════")
+
+GeneralTab:AddToggle({
+    Name = "开启秒互动",
+    Default = false,
+    Callback = function(Value)
+        InstantInteractEnabled = Value
+        if Value then
+            if InstantInteractConnection then
+                InstantInteractConnection:Disconnect()
+                InstantInteractConnection = nil
+            end
+            InstantInteractConnection = game:GetService("RunService").Heartbeat:Connect(function()
+                if not InstantInteractEnabled then return end
+                local playerGui = Player:FindFirstChild("PlayerGui")
+                if not playerGui then return end
+                for _, gui in pairs(playerGui:GetDescendants()) do
+                    if gui:IsA("Frame") and gui.Name:lower():find("progress") then
+                        pcall(function()
+                            gui.Size = UDim2.new(1, 0, 1, 0)
+                        end)
+                    end
+                    if gui:IsA("TextButton") and gui.Visible then
+                        local text = gui.Text or ""
+                        if text:lower():find("互动") or text:lower():find("拾取") or text:lower():find("获取") then
+                            pcall(function()
+                                gui:FireServer()
+                            end)
+                        end
+                    end
+                end
+                pcall(function()
+                    local replicatedStorage = game:GetService("ReplicatedStorage")
+                    local remote = replicatedStorage:FindFirstChild("InteractRemote")
+                    if remote then
+                        remote:FireServer()
+                    end
+                end)
+            end)
+            print("秒互动已开启")
+            OrionLib:MakeNotification({Name = "✅ 已开启", Content = "秒互动已开启", Image = "rbxassetid://4483345998", Time = 2})
+        else
+            if InstantInteractConnection then
+                InstantInteractConnection:Disconnect()
+                InstantInteractConnection = nil
+            end
+            print("秒互动已关闭")
+            OrionLib:MakeNotification({Name = "❌ 已关闭", Content = "秒互动已关闭", Image = "rbxassetid://4483345998", Time = 2})
+        end
+    end
+})
+
+GeneralTab:AddLabel("════════════════════════")
+GeneralTab:AddLabel("  重 生")
+GeneralTab:AddLabel("════════════════════════")
+
+GeneralTab:AddButton({
+    Name = "立即重生 (自杀)",
+    Callback = function()
+        local Player = game.Players.LocalPlayer
+        local Character = Player.Character
+        if Character then
+            local Humanoid = Character:FindFirstChild("Humanoid")
+            if Humanoid then
+                Humanoid.Health = 0
+                print("已重生")
+                OrionLib:MakeNotification({Name = "🔄 已重生", Content = "角色已重生", Image = "rbxassetid://4483345998", Time = 2})
+            else
+                print("找不到 Humanoid")
+            end
+        else
+            print("找不到角色")
+        end
+    end
+})
+
+GeneralTab:AddButton({
+    Name = "强力甩飞 (Ultimate Fling GUI)",
+    Callback = function()
+        loadstring(game:HttpGet("https://raw.githubusercontent.com/K1LAS1K/Ultimate-Fling-GUI/main/flingscript.lua"))()
+        print("强力甩飞已加载")
+    end
+})
+
+GeneralTab:AddButton({
+    Name = "全能甩飞 (Universal Fling GUI)",
+    Callback = function()
+        loadstring(game:HttpGet("https://raw.githubusercontent.com/nvkob1/rbxscripts/refs/heads/main/FlingGUI/FlingGUI.lua"))()
+        print("全能甩飞已加载")
+    end
+})
+
+-- ==================== 飞行标签页 ====================
+local FlyTab = Window:MakeTab({
+    Name = "飞行",
+    Icon = "rbxassetid://4483345998",
+    PremiumOnly = false
+})
+
+FlyTab:AddLabel("════════════════════════")
+FlyTab:AddLabel("  飞 行 模 式")
+FlyTab:AddLabel("════════════════════════")
+
+FlyTab:AddButton({
+    Name = "祖国人飞行 (汉化)",
+    Callback = function()
+        loadstring(game:HttpGet("https://raw.githubusercontent.com/kongbaNB/-/refs/heads/main/祖国人汉化"))()
+        print("祖国人飞行已启动")
+    end
+})
+
+FlyTab:AddButton({
+    Name = "Akbarshox 飞行 V3",
+    Callback = function()
+        loadstring(game:HttpGet("https://raw.githubusercontent.com/Administration1boo/solid-octo-succotash/refs/heads/main/Akbarshox%20Fly%20V3%E2%9A%A1"))()
+        print("Akbarshox V3 飞行已执行")
+    end
+})
+
+FlyTab:AddLabel("════════════════════════")
+FlyTab:AddLabel("  操 作 说 明")
+FlyTab:AddLabel("  祖国人：按提示操作")
+FlyTab:AddLabel("  Akbarshox V3：按提示操作")
+FlyTab:AddLabel("════════════════════════")-- ==================== 人物透视标签页 ====================
+local ESPTab = Window:MakeTab({
+    Name = "人物透视",
+    Icon = "rbxassetid://4483345998",
+    PremiumOnly = false
+})
+
+ESPTab:AddLabel("════════════════════════")
+ESPTab:AddLabel("  人 物 透 视")
+ESPTab:AddLabel("════════════════════════")
+
+local Player = game.Players.LocalPlayer
+local Camera = workspace.CurrentCamera
+local RunService = game:GetService("RunService")
+local Players = game:GetService("Players")
+
+local HighlightEnabled = false
+local TracerEnabled = false
+local NameEnabled = false
+local DistEnabled = false
+local ESPTeamCheck = false
+local Box2DEnabled = false
+
+local ESPObjects = {}
+local ESPConnections = {}
+local Box2DObjects = {}
+local Box2DConnections = {}
+
+local function ClearESP()
+    for _, obj in pairs(ESPObjects) do
+        pcall(function() obj:Destroy() end)
+    end
+    ESPObjects = {}
+    for _, conn in pairs(ESPConnections) do
+        pcall(function() conn:Disconnect() end)
+    end
+    ESPConnections = {}
+end
+
+local function ClearBox2D()
+    for _, obj in pairs(Box2DObjects) do
+        pcall(function() obj:Destroy() end)
+    end
+    Box2DObjects = {}
+    for _, conn in pairs(Box2DConnections) do
+        pcall(function() conn:Disconnect() end)
+    end
+    Box2DConnections = {}
+end
+
+local function GetColor(target)
+    if ESPTeamCheck and target.Team == Player.Team then
+        return Color3.fromRGB(0, 100, 255)
+    end
+    return Color3.fromRGB(255, 0, 0)
+end
+
+local function CreateBox2DForPlayer(target)
+    if target == Player then return end
+    
+    local function SetupCharacter(character)
+        if not character then return end
+        local hrp = character:FindFirstChild("HumanoidRootPart")
+        if not hrp then return end
+        if hrp:FindFirstChild("WindBoxESP") then return end
+        
+        local bbGui = Instance.new("BillboardGui")
+        bbGui.Name = "WindBoxESP"
+        bbGui.Adornee = hrp
+        bbGui.Size = UDim2.new(4.5, 0, 6, 0)
+        bbGui.AlwaysOnTop = true
+        bbGui.Enabled = Box2DEnabled
+        bbGui.Parent = hrp
+        
+        local boxFrame = Instance.new("Frame")
+        boxFrame.Size = UDim2.new(1, 0, 1, 0)
+        boxFrame.BackgroundTransparency = 1
+        boxFrame.BorderSizePixel = 0
+        boxFrame.Parent = bbGui
+        
+        local boxStroke = Instance.new("UIStroke")
+        boxStroke.Color = Color3.fromRGB(0, 229, 255)
+        boxStroke.Thickness = 1.8
+        boxStroke.Parent = boxFrame
+        
+        local nameLabel = Instance.new("TextLabel")
+        nameLabel.Text = target.Name
+        nameLabel.Font = Enum.Font.GothamBold
+        nameLabel.TextSize = 11
+        nameLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
+        nameLabel.Position = UDim2.new(0, 0, 0, -16)
+        nameLabel.Size = UDim2.new(1, 0, 0, 14)
+        nameLabel.BackgroundTransparency = 1
+        nameLabel.Parent = boxFrame
+        
+        table.insert(Box2DObjects, bbGui)
+    end
+    
+    if target.Character then SetupCharacter(target.Character) end
+    local conn = target.CharacterAdded:Connect(SetupCharacter)
+    table.insert(Box2DConnections, conn)
+end
+
+local function UpdateBox2D()
+    ClearBox2D()
+    if not Box2DEnabled then return end
+    
+    for _, target in pairs(Players:GetPlayers()) do
+        if target ~= Player then
+            CreateBox2DForPlayer(target)
+        end
+    end
+end
+
+local function UpdateESP()
+    ClearESP()
+    if not HighlightEnabled and not TracerEnabled and not NameEnabled and not DistEnabled then
+        return
+    end
+
+    for _, target in pairs(Players:GetPlayers()) do
+        if target == Player then continue end
+        local targetChar = target.Character
+        if not targetChar or not targetChar:FindFirstChild("HumanoidRootPart") then
+            continue
+        end
+        
+        local rootPart = targetChar.HumanoidRootPart
+        local color = GetColor(target)
+        
+        if HighlightEnabled then
+            local highlight = Instance.new("Highlight")
+            highlight.Adornee = targetChar
+            highlight.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
+            highlight.FillColor = color
+            highlight.FillTransparency = 0.5
+            highlight.OutlineColor = Color3.fromRGB(255, 255, 255)
+            highlight.OutlineTransparency = 0
+            highlight.Parent = targetChar
+            table.insert(ESPObjects, highlight)
+        end
+        
+        if NameEnabled or DistEnabled then
+            local billboard = Instance.new("BillboardGui")
+            billboard.Size = UDim2.new(0, 150, 0, 40)
+            billboard.StudsOffset = Vector3.new(0, 3, 0)
+            billboard.AlwaysOnTop = true
+            billboard.Parent = rootPart
+            
+            if NameEnabled then
+                local nameLabel = Instance.new("TextLabel")
+                nameLabel.Size = UDim2.new(1, 0, 0.5, 0)
+                nameLabel.Position = UDim2.new(0, 0, 0, 0)
+                nameLabel.BackgroundTransparency = 1
+                nameLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
+                nameLabel.Text = target.Name
+                nameLabel.TextScaled = true
+                nameLabel.Font = Enum.Font.SourceSansBold
+                nameLabel.Parent = billboard
+            end
+            
+            if DistEnabled then
+                local distLabel = Instance.new("TextLabel")
+                distLabel.Size = UDim2.new(1, 0, 0.5, 0)
+                distLabel.Position = UDim2.new(0, 0, 0.5, 0)
+                distLabel.BackgroundTransparency = 1
+                distLabel.TextColor3 = Color3.fromRGB(255, 255, 0)
+                distLabel.Text = "0m"
+                distLabel.TextScaled = true
+                distLabel.Font = Enum.Font.SourceSans
+                distLabel.Parent = billboard
+                
+                local conn = RunService.Heartbeat:Connect(function()
+                    if not DistEnabled then
+                        if billboard then billboard.Enabled = false end
+                        return
+                    end
+                    local localChar = Player.Character
+                    local targetChar = target.Character
+                    if not localChar or not targetChar then
+                        if billboard then billboard.Enabled = false end
+                        return
+                    end
+                    local localRoot = localChar:FindFirstChild("HumanoidRootPart")
+                    local targetRoot = targetChar:FindFirstChild("HumanoidRootPart")
+                    if not localRoot or not targetRoot then
+                        if billboard then billboard.Enabled = false end
+                        return
+                    end
+                    local dist = math.floor((targetRoot.Position - localRoot.Position).Magnitude)
+                    if distLabel then
+                        distLabel.Text = dist .. "m"
+                    end
+                end)
+                table.insert(ESPConnections, conn)
+            end
+            table.insert(ESPObjects, billboard)
+        end
+        
+        if TracerEnabled then
+            local tracer = Drawing.new("Line")
+            tracer.Thickness = 1.5
+            tracer.Transparency = 1
+            tracer.Visible = false
+            table.insert(ESPObjects, tracer)
+            
+            local conn = RunService.RenderStepped:Connect(function()
+                if not TracerEnabled then
+                    tracer.Visible = false
+                    return
+                end
+                local localChar = Player.Character
+                local targetChar = target.Character
+                if not localChar or not targetChar then
+                    tracer.Visible = false
+                    return
+                end
+                local localRoot = localChar:FindFirstChild("HumanoidRootPart")
+                local targetRoot = targetChar:FindFirstChild("HumanoidRootPart")
+                if not localRoot or not targetRoot then
+                    tracer.Visible = false
+                    return
+                end
+                local localPos, localOn = Camera:WorldToViewportPoint(localRoot.Position)
+                local targetPos, targetOn = Camera:WorldToViewportPoint(targetRoot.Position)
+                if localOn and targetOn then
+                    tracer.From = Vector2.new(localPos.X, localPos.Y)
+                    tracer.To = Vector2.new(targetPos.X, targetPos.Y)
+                    tracer.Color = GetColor(target)
+                    tracer.Visible = true
+                else
+                    tracer.Visible = false
+                end
+            end)
+            table.insert(ESPConnections, conn)
+        end
+    end
+end
+
+Players.PlayerAdded:Connect(function(target)
+    if HighlightEnabled or TracerEnabled or NameEnabled or DistEnabled then
+        task.wait(0.5)
+        UpdateESP()
+    end
+    if Box2DEnabled then
+        task.wait(0.5)
+        CreateBox2DForPlayer(target)
+    end
+end)
+
+Players.PlayerRemoving:Connect(function()
+    UpdateESP()
+    if Box2DEnabled then
+        UpdateBox2D()
+    end
+end)
+
+for _, target in pairs(Players:GetPlayers()) do
+    if target ~= Player then
+        target.CharacterAdded:Connect(function()
+            task.wait(0.5)
+            UpdateESP()
+            if Box2DEnabled then
+                UpdateBox2D()
+            end
+        end)
+    end
+end
+
+ESPTab:AddToggle({
+    Name = "2D方框 (BillboardGui)",
+    Default = false,
+    Callback = function(Value)
+        Box2DEnabled = Value
+        if Value then
+            UpdateBox2D()
+            print("2D方框已开启")
+            OrionLib:MakeNotification({Name = "✅ 已开启", Content = "2D方框已开启", Image = "rbxassetid://4483345998", Time = 2})
+        else
+            ClearBox2D()
+            print("2D方框已关闭")
+            OrionLib:MakeNotification({Name = "❌ 已关闭", Content = "2D方框已关闭", Image = "rbxassetid://4483345998", Time = 2})
+        end
+    end
+})
+
+ESPTab:AddToggle({
+    Name = "高亮 (Highlight)",
+    Default = false,
+    Callback = function(Value)
+        HighlightEnabled = Value
+        UpdateESP()
+        print("高亮:", Value and "已开启" or "已关闭")
+    end
+})
+
+ESPTab:AddToggle({
+    Name = "射线 (Tracer)",
+    Default = false,
+    Callback = function(Value)
+        TracerEnabled = Value
+        UpdateESP()
+        print("射线:", Value and "已开启" or "已关闭")
+    end
+})
+
+ESPTab:AddToggle({
+    Name = "显示名字",
+    Default = false,
+    Callback = function(Value)
+        NameEnabled = Value
+        UpdateESP()
+        print("显示名字:", Value and "已开启" or "已关闭")
+    end
+})
+
+ESPTab:AddToggle({
+    Name = "显示距离",
+    Default = false,
+    Callback = function(Value)
+        DistEnabled = Value
+        UpdateESP()
+        print("显示距离:", Value and "已开启" or "已关闭")
+    end
+})
+
+ESPTab:AddToggle({
+    Name = "队伍检测 (队友蓝/敌人红)",
+    Default = false,
+    Callback = function(Value)
+        ESPTeamCheck = Value
+        UpdateESP()
+        print("队伍检测:", Value and "已开启" or "已关闭")
+    end
+})
+
+ESPTab:AddButton({
+    Name = "刷新人物透视",
+    Callback = function()
+        UpdateESP()
+        UpdateBox2D()
+        print("人物透视已刷新")
+    end
+})
+
+ESPTab:AddLabel("════════════════════════")
+ESPTab:AddLabel("  说 明")
+ESPTab:AddLabel("  2D方框：青蓝色边框")
+ESPTab:AddLabel("  高亮：玩家身上发光")
+ESPTab:AddLabel("  射线：指向玩家")
+ESPTab:AddLabel("  名字+距离：头顶显示")
+ESPTab:AddLabel("  每个功能独立开关")
+ESPTab:AddLabel("════════════════════════")
+
+-- ==================== 物品透视标签页 ====================
+local ItemTab = Window:MakeTab({
+    Name = "物品透视",
+    Icon = "rbxassetid://4483345998",
+    PremiumOnly = false
+})
+
+ItemTab:AddLabel("════════════════════════")
+ItemTab:AddLabel("  物 品 透 视")
+ItemTab:AddLabel("════════════════════════")
+
+local ItemHighlightEnabled = false
+local ItemNameEnabled = false
+local ItemDistEnabled = false
+local DoorHighlightEnabled = false
+local ItemObjects = {}
+local ItemConnections = {}
+
+local function ClearItemESP()
+    for _, obj in pairs(ItemObjects) do
+        pcall(function() obj:Destroy() end)
+    end
+    ItemObjects = {}
+    for _, conn in pairs(ItemConnections) do
+        pcall(function() conn:Disconnect() end)
+    end
+    ItemConnections = {}
+end
+
+local function IsDoor(obj)
+    if not obj then return false end
+    local name = obj.Name:lower()
+    if name:find("door") or name:find("门") then
+        return true
+    end
+    if obj:IsA("Model") then
+        for _, child in pairs(obj:GetChildren()) do
+            if child:IsA("BasePart") and (child.Name:lower():find("door") or child.Name:lower():find("门")) then
+                return true
+            end
+        end
+    end
+    return false
+end
+
+local function GetDoorRoot(door)
+    if door:IsA("BasePart") then
+        return door
+    end
+    local root = door:FindFirstChildWhichIsA("BasePart")
+    if root then
+        return root
+    end
+    return door
+end
+
+local function IsDroppedItem(item)
+    if not item then return false end
+    if item:IsA("BasePart") or item:IsA("Tool") then
+        if item:FindFirstAncestorOfClass("Model") then
+            local model = item:FindFirstAncestorOfClass("Model")
+            if model and model:FindFirstChild("Humanoid") then
+                return false
+            end
+        end
+        if item.Parent == workspace then
+            return false
+        end
+        return true
+    end
+    return false
+end
+
+local function GetItemName(item)
+    if item:IsA("Tool") then
+        return item.Name
+    elseif item:IsA("BasePart") and item.Parent then
+        if item.Parent:IsA("Tool") then
+            return item.Parent.Name
+        end
+        return item.Name
+    end
+    return "物品"
+end
+
+local function UpdateItemESP()
+    ClearItemESP()
+    if not ItemHighlightEnabled and not ItemNameEnabled and not ItemDistEnabled and not DoorHighlightEnabled then
+        return
+    end
+    
+    if DoorHighlightEnabled then
+        for _, obj in pairs(workspace:GetDescendants()) do
+            if IsDoor(obj) then
+                local rootPart = GetDoorRoot(obj)
+                if rootPart and rootPart:IsA("BasePart") then
+                    local highlight = Instance.new("Highlight")
+                    highlight.Adornee = obj
+                    highlight.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
+                    highlight.FillColor = Color3.fromRGB(0, 255, 150)
+                    highlight.FillTransparency = 0.3
+                    highlight.OutlineColor = Color3.fromRGB(0, 255, 200)
+                    highlight.OutlineTransparency = 0
+                    highlight.Parent = obj
+                    table.insert(ItemObjects, highlight)
+                    
+                    local nameGui = Instance.new("BillboardGui")
+                    nameGui.Adornee = rootPart
+                    nameGui.Size = UDim2.new(0, 120, 0, 20)
+                    nameGui.StudsOffset = Vector3.new(0, 2, 0)
+                    nameGui.AlwaysOnTop = true
+                    nameGui.Parent = rootPart
+                    
+                    local label = Instance.new("TextLabel")
+                    label.Size = UDim2.new(1, 0, 1, 0)
+                    label.BackgroundTransparency = 1
+                    label.TextColor3 = Color3.fromRGB(0, 255, 150)
+                    label.Text = "🚪 " .. obj.Name
+                    label.TextScaled = true
+                    label.Font = Enum.Font.SourceSansBold
+                    label.Parent = nameGui
+                    table.insert(ItemObjects, nameGui)
+                end
+            end
+        end
+    end
+    
+    for _, obj in pairs(workspace:GetDescendants()) do
+        if IsDroppedItem(obj) then
+            local rootPart = obj:IsA("BasePart") and obj or obj:FindFirstChildWhichIsA("BasePart")
+            if not rootPart then continue end
+            
+            if ItemHighlightEnabled then
+                local highlight = Instance.new("Highlight")
+                highlight.Adornee = obj
+                highlight.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
+                highlight.FillColor = Color3.fromRGB(255, 255, 0)
+                highlight.FillTransparency = 0.3
+                highlight.OutlineColor = Color3.fromRGB(255, 200, 0)
+                highlight.OutlineTransparency = 0
+                highlight.Parent = obj
+                table.insert(ItemObjects, highlight)
+            end
+            
+            if ItemNameEnabled or ItemDistEnabled then
+                local billboard = Instance.new("BillboardGui")
+                billboard.Size = UDim2.new(0, 120, 0, 30)
+                billboard.StudsOffset = Vector3.new(0, 2, 0)
+                billboard.AlwaysOnTop = true
+                billboard.Parent = rootPart
+                
+                if ItemNameEnabled then
+                    local nameLabel = Instance.new("TextLabel")
+                    nameLabel.Size = UDim2.new(1, 0, 0.5, 0)
+                    nameLabel.Position = UDim2.new(0, 0, 0, 0)
+                    nameLabel.BackgroundTransparency = 1
+                    nameLabel.TextColor3 = Color3.fromRGB(255, 255, 0)
+                    nameLabel.Text = GetItemName(obj)
+                    nameLabel.TextScaled = true
+                    nameLabel.Font = Enum.Font.SourceSansBold
+                    nameLabel.Parent = billboard
+                end
+                
+                if ItemDistEnabled then
+                    local distLabel = Instance.new("TextLabel")
+                    distLabel.Size = UDim2.new(1, 0, 0.5, 0)
+                    distLabel.Position = UDim2.new(0, 0, 0.5, 0)
+                    distLabel.BackgroundTransparency = 1
+                    distLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
+                    distLabel.Text = "0m"
+                    distLabel.TextScaled = true
+                    distLabel.Font = Enum.Font.SourceSans
+                    distLabel.Parent = billboard
+                    
+                    local conn = game:GetService("RunService").Heartbeat:Connect(function()
+                        if not ItemDistEnabled or not billboard then
+                            if billboard then billboard.Enabled = false end
+                            return
+                        end
+                        local localChar = Player.Character
+                        if not localChar then return end
+                        local localRoot = localChar:FindFirstChild("HumanoidRootPart")
+                        if not localRoot then return end
+                        local targetRoot = rootPart
+                        if not targetRoot then return end
+                        local dist = math.floor((targetRoot.Position - localRoot.Position).Magnitude)
+                        if distLabel then
+                            distLabel.Text = dist .. "m"
+                        end
+                    end)
+                    table.insert(ItemConnections, conn)
+                end
+                table.insert(ItemObjects, billboard)
+            end
+        end
+    end
+end
+
+ItemTab:AddToggle({
+    Name = "门透视",
+    Default = false,
+    Callback = function(Value)
+        DoorHighlightEnabled = Value
+        UpdateItemESP()
+        print("门透视:", Value and "已开启" or "已关闭")
+    end
+})
+
+ItemTab:AddToggle({
+    Name = "物品高亮",
+    Default = false,
+    Callback = function(Value)
+        ItemHighlightEnabled = Value
+        UpdateItemESP()
+        print("物品高亮:", Value and "已开启" or "已关闭")
+    end
+})
+
+ItemTab:AddToggle({
+    Name = "显示物品名称",
+    Default = false,
+    Callback = function(Value)
+        ItemNameEnabled = Value
+        UpdateItemESP()
+        print("显示物品名称:", Value and "已开启" or "已关闭")
+    end
+})
+
+ItemTab:AddToggle({
+    Name = "显示物品距离",
+    Default = false,
+    Callback = function(Value)
+        ItemDistEnabled = Value
+        UpdateItemESP()
+        print("显示物品距离:", Value and "已开启" or "已关闭")
+    end
+})
+
+ItemTab:AddButton({
+    Name = "刷新物品透视",
+    Callback = function()
+        UpdateItemESP()
+        print("物品透视已刷新")
+    end
+})
+
+ItemTab:AddLabel("════════════════════════")
+ItemTab:AddLabel("  说 明")
+ItemTab:AddLabel("  门透视：绿色高亮标记门")
+ItemTab:AddLabel("  物品高亮：黄色发光标记")
+ItemTab:AddLabel("  名称：显示物品名字")
+ItemTab:AddLabel("  距离：显示离你多远")
+ItemTab:AddLabel("════════════════════════")-- ==================== NPC透视标签页 ====================
+local NPCTab = Window:MakeTab({
+    Name = "NPC透视",
+    Icon = "rbxassetid://4483345998",
+    PremiumOnly = false
+})
+
+NPCTab:AddLabel("════════════════════════")
+NPCTab:AddLabel("  NPC 透 视")
+NPCTab:AddLabel("════════════════════════")
+
+local Player = game.Players.LocalPlayer
+local Camera = workspace.CurrentCamera
+local RunService = game:GetService("RunService")
+
+local NPCBoxEnabled = false
+local NPCTracerEnabled = false
+local NPCNameEnabled = false
+local NPCDistEnabled = false
+
+local NPCObjects = {}
+local NPCConnections = {}
+
+local function IsNPC(model)
+    if not model or not model:IsA("Model") then return false end
+    if game.Players:GetPlayerFromCharacter(model) then return false end
+    if model == Player.Character then return false end
+    if model:FindFirstChild("Humanoid") then
+        return true
+    end
+    return false
+end
+
+local function ClearNPCESP()
+    for _, obj in pairs(NPCObjects) do
+        pcall(function() obj:Destroy() end)
+    end
+    NPCObjects = {}
+    for _, conn in pairs(NPCConnections) do
+        pcall(function() conn:Disconnect() end)
+    end
+    NPCConnections = {}
+end
+
+local function GetNPCRoot(npc)
+    local root = npc:FindFirstChild("HumanoidRootPart")
+    if root then return root end
+    root = npc:FindFirstChild("Head")
+    if root then return root end
+    root = npc:FindFirstChild("Torso")
+    if root then return root end
+    for _, part in pairs(npc:GetChildren()) do
+        if part:IsA("BasePart") then
+            return part
+        end
+    end
+    return nil
+end
+
+local function CreateNPCESP(npc)
+    if not IsNPC(npc) then return end
+    local rootPart = GetNPCRoot(npc)
+    if not rootPart then return end
+    
+    if NPCBoxEnabled then
+        if not npc:FindFirstChild("NPCBoxESP") then
+            local bbGui = Instance.new("BillboardGui")
+            bbGui.Name = "NPCBoxESP"
+            bbGui.Adornee = rootPart
+            bbGui.Size = UDim2.new(4.5, 0, 6, 0)
+            bbGui.AlwaysOnTop = true
+            bbGui.Parent = rootPart
+            
+            local boxFrame = Instance.new("Frame")
+            boxFrame.Size = UDim2.new(1, 0, 1, 0)
+            boxFrame.BackgroundTransparency = 1
+            boxFrame.BorderSizePixel = 0
+            boxFrame.Parent = bbGui
+            
+            local boxStroke = Instance.new("UIStroke")
+            boxStroke.Color = Color3.fromRGB(255, 200, 0)
+            boxStroke.Thickness = 1.8
+            boxStroke.Parent = boxFrame
+            
+            table.insert(NPCObjects, bbGui)
+        end
+    end
+    
+    if NPCNameEnabled then
+        local nameGui = Instance.new("BillboardGui")
+        nameGui.Name = "NPCNameESP"
+        nameGui.Adornee = rootPart
+        nameGui.Size = UDim2.new(0, 150, 0, 20)
+        nameGui.StudsOffset = Vector3.new(0, 3.5, 0)
+        nameGui.AlwaysOnTop = true
+        nameGui.Parent = rootPart
+        
+        local label = Instance.new("TextLabel")
+        label.Size = UDim2.new(1, 0, 1, 0)
+        label.BackgroundTransparency = 1
+        label.TextColor3 = Color3.fromRGB(255, 200, 0)
+        label.Text = npc.Name
+        label.TextScaled = true
+        label.Font = Enum.Font.SourceSansBold
+        label.Parent = nameGui
+        
+        table.insert(NPCObjects, nameGui)
+    end
+    
+    if NPCDistEnabled then
+        local distGui = Instance.new("BillboardGui")
+        distGui.Name = "NPCDistESP"
+        distGui.Adornee = rootPart
+        distGui.Size = UDim2.new(0, 100, 0, 16)
+        distGui.StudsOffset = Vector3.new(0, 0, 0)
+        distGui.AlwaysOnTop = true
+        distGui.Parent = rootPart
+        
+        local distLabel = Instance.new("TextLabel")
+        distLabel.Size = UDim2.new(1, 0, 1, 0)
+        distLabel.BackgroundTransparency = 1
+        distLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
+        distLabel.Text = "0m"
+        distLabel.TextScaled = true
+        distLabel.Font = Enum.Font.SourceSans
+        distLabel.Parent = distGui
+        
+        table.insert(NPCObjects, distGui)
+        
+        local conn = RunService.Heartbeat:Connect(function()
+            if not NPCDistEnabled then
+                distGui.Enabled = false
+                return
+            end
+            local localChar = Player.Character
+            if not localChar then return end
+            local localRoot = localChar:FindFirstChild("HumanoidRootPart")
+            if not localRoot then return end
+            local npcRoot = GetNPCRoot(npc)
+            if not npcRoot then return end
+            local dist = math.floor((npcRoot.Position - localRoot.Position).Magnitude)
+            distLabel.Text = dist .. "m"
+            distGui.Enabled = true
+        end)
+        table.insert(NPCConnections, conn)
+    end
+    
+    if NPCTracerEnabled then
+        local tracer = Drawing.new("Line")
+        tracer.Thickness = 1.5
+        tracer.Transparency = 1
+        tracer.Visible = false
+        table.insert(NPCObjects, tracer)
+        
+        local conn = RunService.RenderStepped:Connect(function()
+            if not NPCTracerEnabled then
+                tracer.Visible = false
+                return
+            end
+            local localChar = Player.Character
+            if not localChar then return end
+            local localRoot = localChar:FindFirstChild("HumanoidRootPart")
+            if not localRoot then return end
+            local npcRoot = GetNPCRoot(npc)
+            if not npcRoot then
+                tracer.Visible = false
+                return
+            end
+            local localPos, localOn = Camera:WorldToViewportPoint(localRoot.Position)
+            local npcPos, npcOn = Camera:WorldToViewportPoint(npcRoot.Position)
+            if localOn and npcOn then
+                tracer.From = Vector2.new(localPos.X, localPos.Y)
+                tracer.To = Vector2.new(npcPos.X, npcPos.Y)
+                tracer.Color = Color3.fromRGB(255, 200, 0)
+                tracer.Visible = true
+            else
+                tracer.Visible = false
+            end
+        end)
+        table.insert(NPCConnections, conn)
+    end
+end
+
+local function UpdateNPCESP()
+    ClearNPCESP()
+    if not NPCBoxEnabled and not NPCTracerEnabled and not NPCNameEnabled and not NPCDistEnabled then
+        return
+    end
+    for _, npc in pairs(workspace:GetDescendants()) do
+        if npc:IsA("Model") and IsNPC(npc) then
+            CreateNPCESP(npc)
+        end
+    end
+end
+
+workspace.DescendantAdded:Connect(function(obj)
+    if obj:IsA("Model") and IsNPC(obj) then
+        if NPCBoxEnabled or NPCTracerEnabled or NPCNameEnabled or NPCDistEnabled then
+            task.wait(0.3)
+            CreateNPCESP(obj)
+        end
+    end
+end)
+
+NPCTab:AddToggle({
+    Name = "2D方框 (NPC)",
+    Default = false,
+    Callback = function(Value)
+        NPCBoxEnabled = Value
+        UpdateNPCESP()
+        print("NPC方框:", Value and "已开启" or "已关闭")
+    end
+})
+
+NPCTab:AddToggle({
+    Name = "射线 (NPC)",
+    Default = false,
+    Callback = function(Value)
+        NPCTracerEnabled = Value
+        UpdateNPCESP()
+        print("NPC射线:", Value and "已开启" or "已关闭")
+    end
+})
+
+NPCTab:AddToggle({
+    Name = "显示名字 (NPC)",
+    Default = false,
+    Callback = function(Value)
+        NPCNameEnabled = Value
+        UpdateNPCESP()
+        print("NPC名字:", Value and "已开启" or "已关闭")
+    end
+})
+
+NPCTab:AddToggle({
+    Name = "显示距离 (NPC)",
+    Default = false,
+    Callback = function(Value)
+        NPCDistEnabled = Value
+        UpdateNPCESP()
+        print("NPC距离:", Value and "已开启" or "已关闭")
+    end
+})
+
+NPCTab:AddButton({
+    Name = "刷新NPC透视",
+    Callback = function()
+        UpdateNPCESP()
+        print("NPC透视已刷新")
+    end
+})
+
+NPCTab:AddLabel("════════════════════════")
+NPCTab:AddLabel("  NPC 透 视 说 明")
+NPCTab:AddLabel("  方框：橙色边框")
+NPCTab:AddLabel("  射线：指向NPC")
+NPCTab:AddLabel("  名字+距离：头顶显示")
+NPCTab:AddLabel("  每个功能独立开关")
+NPCTab:AddLabel("════════════════════════")
+
+-- ==================== 道具透视标签页 ====================
+local Item2Tab = Window:MakeTab({
+    Name = "道具透视",
+    Icon = "rbxassetid://4483345998",
+    PremiumOnly = false
+})
+
+Item2Tab:AddLabel("════════════════════════")
+Item2Tab:AddLabel("  道 具 透 视")
+Item2Tab:AddLabel("════════════════════════")
+
+local Player = game.Players.LocalPlayer
+local Camera = workspace.CurrentCamera
+local RunService = game:GetService("RunService")
+
+local Item2BoxEnabled = false
+local Item2HighlightEnabled = false
+local Item2TracerEnabled = false
+local Item2NameEnabled = false
+local Item2DistEnabled = false
+
+local Item2Objects = {}
+local Item2Connections = {}
+
+local function ClearItem2ESP()
+    for _, obj in pairs(Item2Objects) do
+        pcall(function() obj:Destroy() end)
+    end
+    Item2Objects = {}
+    for _, conn in pairs(Item2Connections) do
+        pcall(function() conn:Disconnect() end)
+    end
+    Item2Connections = {}
+end
+
+local function IsPickupItem(item)
+    if not item then return false end
+    if item:IsA("Tool") then
+        return true
+    end
+    if item:IsA("BasePart") then
+        local tool = item:FindFirstAncestorOfClass("Tool")
+        if tool then
+            return true
+        end
+        local parent = item.Parent
+        if parent and parent:IsA("Model") then
+            if parent:FindFirstChildWhichIsA("Tool") then
+                return true
+            end
+            if parent:FindFirstChild("Handle") and parent:FindFirstChildWhichIsA("BasePart") then
+                return true
+            end
+        end
+        return false
+    end
+    if item:IsA("Model") then
+        if item:FindFirstChildWhichIsA("Tool") then
+            return true
+        end
+        if item:FindFirstChild("Handle") then
+            return true
+        end
+        return false
+    end
+    return false
+end
+
+local function GetItemRoot(item)
+    if item:IsA("BasePart") then
+        return item
+    end
+    local root = item:FindFirstChild("Handle")
+    if root and root:IsA("BasePart") then
+        return root
+    end
+    root = item:FindFirstChildWhichIsA("BasePart")
+    if root then
+        return root
+    end
+    if item:IsA("Tool") then
+        for _, child in pairs(item:GetChildren()) do
+            if child:IsA("BasePart") then
+                return child
+            end
+        end
+    end
+    return item
+end
+
+local function GetItemName(item)
+    if item:IsA("Tool") then
+        return item.Name
+    elseif item:IsA("BasePart") and item.Parent then
+        if item.Parent:IsA("Tool") then
+            return item.Parent.Name
+        end
+        if item.Parent:IsA("Model") then
+            local tool = item.Parent:FindFirstChildWhichIsA("Tool")
+            if tool then
+                return tool.Name
+            end
+        end
+        return item.Name
+    end
+    if item:IsA("Model") then
+        local tool = item:FindFirstChildWhichIsA("Tool")
+        if tool then
+            return tool.Name
+        end
+        return item.Name
+    end
+    return "道具"
+end
+
+local function GetItemSize(item)
+    local root = GetItemRoot(item)
+    if root and root:IsA("BasePart") then
+        return root.Size
+    end
+    return Vector3.new(2, 2, 2)
+end
+
+local function CreateItem2ESP(item)
+    if not IsPickupItem(item) then return end
+    
+    local rootPart = GetItemRoot(item)
+    if not rootPart or not rootPart:IsA("BasePart") then
+        return
+    end
+    
+    local itemSize = GetItemSize(item)
+    local itemName = GetItemName(item)
+    
+    local maxSize = math.max(itemSize.X, itemSize.Y, itemSize.Z)
+    local scale = math.clamp(maxSize / 2, 0.3, 4)
+    
+    if Item2BoxEnabled then
+        if not item:FindFirstChild("Item2BoxESP") then
+            local bbGui = Instance.new("BillboardGui")
+            bbGui.Name = "Item2BoxESP"
+            bbGui.Adornee = rootPart
+            bbGui.Size = UDim2.new(scale * 1.2, 0, scale * 1.2, 0)
+            bbGui.AlwaysOnTop = true
+            bbGui.Parent = rootPart
+            
+            local boxFrame = Instance.new("Frame")
+            boxFrame.Size = UDim2.new(1, 0, 1, 0)
+            boxFrame.BackgroundTransparency = 1
+            boxFrame.BorderSizePixel = 0
+            boxFrame.Parent = bbGui
+            
+            local boxStroke = Instance.new("UIStroke")
+            boxStroke.Color = Color3.fromRGB(0, 229, 255)
+            boxStroke.Thickness = 1.8
+            boxStroke.Parent = boxFrame
+            
+            table.insert(Item2Objects, bbGui)
+        end
+    end
+    
+    if Item2HighlightEnabled then
+        if not item:FindFirstChild("Item2Highlight") then
+            local highlight = Instance.new("Highlight")
+            highlight.Name = "Item2Highlight"
+            highlight.Adornee = item
+            highlight.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
+            highlight.FillColor = Color3.fromRGB(255, 255, 0)
+            highlight.FillTransparency = 0.3
+            highlight.OutlineColor = Color3.fromRGB(255, 200, 0)
+            highlight.OutlineTransparency = 0
+            highlight.Parent = item
+            table.insert(Item2Objects, highlight)
+        end
+    end
+    
+    if Item2NameEnabled then
+        local nameGui = Instance.new("BillboardGui")
+        nameGui.Name = "Item2NameESP"
+        nameGui.Adornee = rootPart
+        nameGui.Size = UDim2.new(0, 150, 0, 20)
+        nameGui.StudsOffset = Vector3.new(0, scale * 1.2 + 1, 0)
+        nameGui.AlwaysOnTop = true
+        nameGui.Parent = rootPart
+        
+        local label = Instance.new("TextLabel")
+        label.Size = UDim2.new(1, 0, 1, 0)
+        label.BackgroundTransparency = 1
+        label.TextColor3 = Color3.fromRGB(255, 255, 0)
+        label.Text = itemName
+        label.TextScaled = true
+        label.Font = Enum.Font.SourceSansBold
+        label.Parent = nameGui
+        
+        table.insert(Item2Objects, nameGui)
+    end
+    
+    if Item2DistEnabled then
+        local distGui = Instance.new("BillboardGui")
+        distGui.Name = "Item2DistESP"
+        distGui.Adornee = rootPart
+        distGui.Size = UDim2.new(0, 100, 0, 16)
+        distGui.StudsOffset = Vector3.new(0, -scale * 1.2 - 1, 0)
+        distGui.AlwaysOnTop = true
+        distGui.Parent = rootPart
+        
+        local distLabel = Instance.new("TextLabel")
+        distLabel.Size = UDim2.new(1, 0, 1, 0)
+        distLabel.BackgroundTransparency = 1
+        distLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
+        distLabel.Text = "0m"
+        distLabel.TextScaled = true
+        distLabel.Font = Enum.Font.SourceSans
+        distLabel.Parent = distGui
+        
+        table.insert(Item2Objects, distGui)
+        
+        local conn = RunService.Heartbeat:Connect(function()
+            if not Item2DistEnabled then
+                distGui.Enabled = false
+                return
+            end
+            local localChar = Player.Character
+            if not localChar then return end
+            local localRoot = localChar:FindFirstChild("HumanoidRootPart")
+            if not localRoot then return end
+            local targetRoot = rootPart
+            if not targetRoot then return end
+            local dist = math.floor((targetRoot.Position - localRoot.Position).Magnitude)
+            distLabel.Text = dist .. "m"
+            distGui.Enabled = true
+        end)
+        table.insert(Item2Connections, conn)
+    end
+    
+    if Item2TracerEnabled then
+        local tracer = Drawing.new("Line")
+        tracer.Thickness = 1.5
+        tracer.Transparency = 1
+        tracer.Visible = false
+        table.insert(Item2Objects, tracer)
+        
+        local conn = RunService.RenderStepped:Connect(function()
+            if not Item2TracerEnabled then
+                tracer.Visible = false
+                return
+            end
+            local localChar = Player.Character
+            if not localChar then return end
+            local localRoot = localChar:FindFirstChild("HumanoidRootPart")
+            if not localRoot then return end
+            local targetRoot = rootPart
+            if not targetRoot then return end
+            local localPos, localOn = Camera:WorldToViewportPoint(localRoot.Position)
+            local targetPos, targetOn = Camera:WorldToViewportPoint(targetRoot.Position)
+            if localOn and targetOn then
+                tracer.From = Vector2.new(localPos.X, localPos.Y)
+                tracer.To = Vector2.new(targetPos.X, targetPos.Y)
+                tracer.Color = Color3.fromRGB(255, 255, 0)
+                tracer.Visible = true
+            else
+                tracer.Visible = false
+            end
+        end)
+        table.insert(Item2Connections, conn)
+    end
+end
+
+local function UpdateItem2ESP()
+    ClearItem2ESP()
+    if not Item2BoxEnabled and not Item2HighlightEnabled and not Item2TracerEnabled and not Item2NameEnabled and not Item2DistEnabled then
+        return
+    end
+    
+    for _, obj in pairs(workspace:GetDescendants()) do
+        if IsPickupItem(obj) then
+            CreateItem2ESP(obj)
+        end
+    end
+end
+
+workspace.DescendantAdded:Connect(function(obj)
+    if IsPickupItem(obj) then
+        if Item2BoxEnabled or Item2HighlightEnabled or Item2TracerEnabled or Item2NameEnabled or Item2DistEnabled then
+            task.wait(0.3)
+            CreateItem2ESP(obj)
+        end
+    end
+end)
+
+Item2Tab:AddToggle({
+    Name = "方框 (道具)",
+    Default = false,
+    Callback = function(Value)
+        Item2BoxEnabled = Value
+        UpdateItem2ESP()
+        print("道具方框:", Value and "已开启" or "已关闭")
+    end
+})
+
+Item2Tab:AddToggle({
+    Name = "高亮 (道具)",
+    Default = false,
+    Callback = function(Value)
+        Item2HighlightEnabled = Value
+        UpdateItem2ESP()
+        print("道具高亮:", Value and "已开启" or "已关闭")
+    end
+})
+
+Item2Tab:AddToggle({
+    Name = "射线 (道具)",
+    Default = false,
+    Callback = function(Value)
+        Item2TracerEnabled = Value
+        UpdateItem2ESP()
+        print("道具射线:", Value and "已开启" or "已关闭")
+    end
+})
+
+Item2Tab:AddToggle({
+    Name = "名称 (道具)",
+    Default = false,
+    Callback = function(Value)
+        Item2NameEnabled = Value
+        UpdateItem2ESP()
+        print("道具名称:", Value and "已开启" or "已关闭")
+    end
+})
+
+Item2Tab:AddToggle({
+    Name = "距离 (道具)",
+    Default = false,
+    Callback = function(Value)
+        Item2DistEnabled = Value
+        UpdateItem2ESP()
+        print("道具距离:", Value and "已开启" or "已关闭")
+    end
+})
+
+Item2Tab:AddButton({
+    Name = "刷新道具透视",
+    Callback = function()
+        UpdateItem2ESP()
+        print("道具透视已刷新")
+    end
+})
+
+Item2Tab:AddLabel("════════════════════════")
+Item2Tab:AddLabel("  说 明")
+Item2Tab:AddLabel("  识别所有可拾取道具")
+Item2Tab:AddLabel("  方框和高亮自动适配大小")
+Item2Tab:AddLabel("  每个功能独立开关")
+Item2Tab:AddLabel("════════════════════════")-- ==================== 翻译脚本标签页 ====================
+local TranslateTab = Window:MakeTab({
+    Name = "翻译脚本",
+    Icon = "rbxassetid://4483345998",
+    PremiumOnly = false
+})
+
+TranslateTab:AddLabel("════════════════════════")
+TranslateTab:AddLabel("  翻 译 脚 本")
+TranslateTab:AddLabel("════════════════════════")
+
+TranslateTab:AddLabel("")
+TranslateTab:AddLabel("  TX Script")
+TranslateTab:AddLabel("  全自动翻译")
+TranslateTab:AddLabel("")
+
+TranslateTab:AddButton({
+    Name = "启动全自动翻译",
+    Callback = function()
+        loadstring(game:HttpGet("https://raw.githubusercontent.com/JsYb666/Item/refs/heads/main/Auto-language"))()
+        print("全自动翻译已启动")
+        OrionLib:MakeNotification({Name = "✅ 翻译已启动", Content = "TX Script 全自动翻译已加载", Image = "rbxassetid://4483345998", Time = 3})
+    end
+})
+
+TranslateTab:AddLabel("")
+TranslateTab:AddLabel("════════════════════════")
+TranslateTab:AddLabel("  说 明")
+TranslateTab:AddLabel("  点击按钮即可启动")
+TranslateTab:AddLabel("  自动翻译游戏内文本")
+TranslateTab:AddLabel("  来源：TX Script")
+TranslateTab:AddLabel("════════════════════════")
+
+-- ==================== 自瞄标签页 ====================
+local AimbotTab = Window:MakeTab({
+    Name = "自瞄",
+    Icon = "rbxassetid://4483345998",
+    PremiumOnly = false
+})
+
+AimbotTab:AddLabel("════════════════════════")
+AimbotTab:AddLabel("  自 瞄 功 能")
+AimbotTab:AddLabel("════════════════════════")
+
+AimbotTab:AddButton({
+    Name = "加载自瞄",
+    Callback = function()
+        loadstring(game:HttpGet("https://raw.githubusercontent.com/1215203698741/Roblox-ESP-Antibot-V3/refs/heads/main/V3.0phone.lua"))()
+        print("自瞄已加载")
+        OrionLib:MakeNotification({Name = "✅ 自瞄已加载", Content = "自瞄功能已启动", Image = "rbxassetid://4483345998", Time = 3})
+    end
+})
+
+AimbotTab:AddLabel("════════════════════════")
+AimbotTab:AddLabel("  说 明")
+AimbotTab:AddLabel("  点击按钮加载自瞄")
+AimbotTab:AddLabel("  按脚本提示操作")
+AimbotTab:AddLabel("════════════════════════")-- ==================== 脚本仓库标签页 ====================
+local ScriptTab = Window:MakeTab({
+    Name = "脚本仓库",
+    Icon = "rbxassetid://4483345998",
+    PremiumOnly = false
+})
+
+ScriptTab:AddLabel("════════════════════════")
+ScriptTab:AddLabel("  脚 本 仓 库")
+ScriptTab:AddLabel("════════════════════════")
+
+ScriptTab:AddButton({
+    Name = "生命句子 (Life Sentence)",
+    Callback = function()
+        loadstring(game:HttpGet("https://rawscripts.net/raw/FIXES-Life-Sentence-Astral-56266"))()
+        print("生命句子已加载")
+        OrionLib:MakeNotification({Name = "✅ 已加载", Content = "生命句子已加载", Image = "rbxassetid://4483345998", Time = 2})
+    end
+})
+
+ScriptTab:AddButton({
+    Name = "抓包脚本",
+    Callback = function()
+        loadstring(game:HttpGet('https://pastefy.app/EVVdCgPf/raw'))()
+        print("抓包脚本已加载")
+        OrionLib:MakeNotification({Name = "✅ 已加载", Content = "抓包脚本已加载", Image = "rbxassetid://4483345998", Time = 2})
+    end
+})
+
+ScriptTab:AddButton({
+    Name = "YI脚本 (YI_HUB)",
+    Callback = function()
+        getgenv().YI_HUB="YI_HUB群979312897"
+        loadstring(game:HttpGet('https://raw.githubusercontent.com/YI-HUB-TEAM/YIscript/refs/heads/main/YI_HUB'))("")
+        print("YI脚本已加载")
+        OrionLib:MakeNotification({Name = "✅ 已加载", Content = "YI脚本已加载", Image = "rbxassetid://4483345998", Time = 2})
+    end
+})
+
+ScriptTab:AddButton({
+    Name = "夜脚本 (yejiaoben)",
+    Callback = function()
+        loadstring(game:HttpGet("https://raw.githubusercontent.com/ylt410/roblox-Script/refs/heads/main/yejiaoben"))()
+        print("夜脚本已加载")
+        OrionLib:MakeNotification({Name = "✅ 已加载", Content = "夜脚本已加载", Image = "rbxassetid://4483345998", Time = 2})
+    end
+})
+
+ScriptTab:AddButton({
+    Name = "动作脚本1 (Gaze Emotes)",
+    Callback = function()
+        loadstring(game:HttpGet("https://rawscripts.net/raw/Universal-Script-Gaze-emotes-updated-by-Rubo-213871"))()
+        print("动作脚本1已加载")
+        OrionLib:MakeNotification({Name = "✅ 已加载", Content = "动作脚本1已加载", Image = "rbxassetid://4483345998", Time = 2})
+    end
+})
+
+ScriptTab:AddButton({
+    Name = "动作脚本2 (I Emote Script)",
+    Callback = function()
+        loadstring(game:HttpGet("https://rawscripts.net/raw/Universal-Script-7yd7-I-Emote-Script-48024"))()
+        print("动作脚本2已加载")
+        OrionLib:MakeNotification({Name = "✅ 已加载", Content = "动作脚本2已加载", Image = "rbxassetid://4483345998", Time = 2})
+    end
+})
+
+ScriptTab:AddButton({
+    Name = "ROB V3脚本",
+    Callback = function()
+        loadstring(game:HttpGet("https://raw.gitcode.com/ROB5201314/robscript/raw/main/ROB.V3"))()
+        print("ROB V3已加载")
+        OrionLib:MakeNotification({Name = "✅ 已加载", Content = "ROB V3已加载", Image = "rbxassetid://4483345998", Time = 2})
+    end
+})
+
+ScriptTab:AddButton({
+    Name = "TX脚本 (TX V3.0)",
+    Callback = function()
+        TX = "TX Script"
+        loadstring(Game:HttpGet("https://raw.githubusercontent.com/JsYb666/TX-Free/refs/heads/main/TX-V3.0"))()
+        print("TX脚本已加载")
+        OrionLib:MakeNotification({Name = "✅ 已加载", Content = "TX脚本已加载", Image = "rbxassetid://4483345998", Time = 2})
+    end
+})
+
+ScriptTab:AddButton({
+    Name = "LYY专用俄亥俄州",
+    Callback = function()
+        loadstring(game:HttpGet("https://api.luarmor.net/files/v4/loaders/bdddbe30b5ca877b98929762e2f594e7.lua"))()
+        print("LYY专用已加载")
+        OrionLib:MakeNotification({Name = "✅ 已加载", Content = "LYY专用俄亥俄州已加载", Image = "rbxassetid://4483345998", Time = 2})
+    end
+})
+
+ScriptTab:AddLabel("════════════════════════")
+ScriptTab:AddLabel("  仓 库 说 明")
+ScriptTab:AddLabel("  点击按钮加载对应脚本")
+ScriptTab:AddLabel("  共9个脚本合集")
+ScriptTab:AddLabel("  加载后按提示操作")
+ScriptTab:AddLabel("════════════════════════")
+
+-- ==================== 初始化 ====================
+OrionLib:Init()
+
+wait(0.5)
+OrionLib:MakeNotification({
+    Name = "🌟 欢迎使用北极星",
+    Content = "本脚本由无数个日夜交错制作\n\n谢谢您的游玩！",
+    Image = "rbxassetid://4483345998",
+    Time = 5
+})
