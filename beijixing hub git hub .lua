@@ -2092,7 +2092,7 @@ Item2Tab:AddLabel("  说 明")
 Item2Tab:AddLabel("  识别所有可拾取道具")
 Item2Tab:AddLabel("  方框和高亮自动适配大小")
 Item2Tab:AddLabel("  每个功能独立开关")
-Item2Tab:AddLabel("════════════════════════")-- ==================== 背景音乐加载器（悬浮球 + 圆形旋钮0-100） ====================
+Item2Tab:AddLabel("════════════════════════")-- ==================== 背景音乐加载器（拖动条音量0-100） ====================
 local MusicTab = Window:MakeTab({
     Name = "背景音乐",
     Icon = "rbxassetid://4483345998",
@@ -2145,8 +2145,8 @@ MusicTab:AddButton({
                 -- 菜单面板
                 local menuFrame = Instance.new("Frame")
                 menuFrame.Name = "MenuFrame"
-                menuFrame.Size = UDim2.new(0, 300, 0, 350)
-                menuFrame.Position = UDim2.new(0.5, -150, 0.5, -175)
+                menuFrame.Size = UDim2.new(0, 300, 0, 320)
+                menuFrame.Position = UDim2.new(0.5, -150, 0.5, -160)
                 menuFrame.BackgroundColor3 = Color3.fromRGB(20, 20, 30)
                 menuFrame.BackgroundTransparency = 0.1
                 menuFrame.BorderSizePixel = 2
@@ -2244,118 +2244,67 @@ MusicTab:AddButton({
                 loopBtn.BorderSizePixel = 0
                 loopBtn.Parent = menuFrame
                 
-                -- ====== 圆形旋钮（0-100） ======
-                local knobContainer = Instance.new("Frame")
-                knobContainer.Size = UDim2.new(0, 80, 0, 80)
-                knobContainer.Position = UDim2.new(0.5, -40, 0, 165)
-                knobContainer.BackgroundColor3 = Color3.fromRGB(30, 30, 40)
-                knobContainer.BorderSizePixel = 2
-                knobContainer.BorderColor3 = Color3.fromRGB(0, 229, 255)
-                knobContainer.Parent = menuFrame
+                -- ====== 拖动条音量（0-100） ======
+                local volTrack = Instance.new("Frame")
+                volTrack.Size = UDim2.new(0.8, 0, 0, 20)
+                volTrack.Position = UDim2.new(0.1, 0, 0, 175)
+                volTrack.BackgroundColor3 = Color3.fromRGB(38, 38, 48)
+                volTrack.BorderSizePixel = 0
+                volTrack.Parent = menuFrame
                 
-                local knobCorner = Instance.new("UICorner")
-                knobCorner.CornerRadius = UDim.new(1, 0)
-                knobCorner.Parent = knobContainer
+                local volTrackCorner = Instance.new("UICorner")
+                volTrackCorner.CornerRadius = UDim.new(0, 10)
+                volTrackCorner.Parent = volTrack
                 
-                -- 指针
-                local pointer = Instance.new("Frame")
-                pointer.Size = UDim2.new(0, 3, 0, 30)
-                pointer.Position = UDim2.new(0.5, -1.5, 0, 5)
-                pointer.BackgroundColor3 = Color3.fromRGB(0, 229, 255)
-                pointer.BorderSizePixel = 0
-                pointer.Parent = knobContainer
+                local volFill = Instance.new("Frame")
+                volFill.Size = UDim2.new(0.5, 0, 1, 0)
+                volFill.BackgroundColor3 = Color3.fromRGB(0, 229, 255)
+                volFill.BorderSizePixel = 0
+                volFill.Parent = volTrack
                 
-                local pointerCorner = Instance.new("UICorner")
-                pointerCorner.CornerRadius = UDim.new(1, 0)
-                pointerCorner.Parent = pointer
+                local volFillCorner = Instance.new("UICorner")
+                volFillCorner.CornerRadius = UDim.new(0, 10)
+                volFillCorner.Parent = volFill
                 
-                -- 中心点
-                local centerDot = Instance.new("Frame")
-                centerDot.Size = UDim2.new(0, 8, 0, 8)
-                centerDot.Position = UDim2.new(0.5, -4, 0.5, -4)
-                centerDot.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
-                centerDot.BorderSizePixel = 0
-                centerDot.Parent = knobContainer
+                local volLabel = Instance.new("TextLabel")
+                volLabel.Size = UDim2.new(0.8, 0, 0, 25)
+                volLabel.Position = UDim2.new(0.1, 0, 0, 205)
+                volLabel.Text = "50%"
+                volLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
+                volLabel.TextSize = 14
+                volLabel.Font = Enum.Font.GothamBold
+                volLabel.BackgroundTransparency = 1
+                volLabel.Parent = menuFrame
                 
-                local centerCorner = Instance.new("UICorner")
-                centerCorner.CornerRadius = UDim.new(1, 0)
-                centerCorner.Parent = centerDot
+                -- 拖动条控制
+                local isDragging = false
                 
-                -- 音量数字
-                local volDisplay = Instance.new("TextLabel")
-                volDisplay.Size = UDim2.new(0, 50, 0, 25)
-                volDisplay.Position = UDim2.new(0.5, -25, 0, 255)
-                volDisplay.Text = "50%"
-                volDisplay.TextColor3 = Color3.fromRGB(255, 255, 255)
-                volDisplay.TextSize = 16
-                volDisplay.Font = Enum.Font.GothamBold
-                volDisplay.BackgroundTransparency = 1
-                volDisplay.Parent = menuFrame
-                
-                -- 旋钮控制逻辑
-                local isDraggingKnob = false
-                local startAngle = 0
-                local currentAngle = 0
-                local pointerRotation = 0
-                
-                local function AngleToVolume(angle)
-                    local normalized = (angle + 135) / 270
-                    return math.floor(math.clamp(normalized, 0, 1) * 100)
-                end
-                
-                local function VolumeToAngle(vol)
-                    return (vol / 100) * 270 - 135
-                end
-                
-                local function UpdateKnob(vol)
-                    local angle = VolumeToAngle(vol)
-                    pointer.Rotation = angle
-                    pointerRotation = angle
-                    volDisplay.Text = vol .. "%"
+                local function UpdateVolume(relX)
+                    relX = math.clamp(relX, 0, 1)
+                    currentVolume = math.floor(relX * 100)
+                    volFill.Size = UDim2.new(relX, 0, 1, 0)
+                    volLabel.Text = currentVolume .. "%"
                     if CurrentSound then
-                        CurrentSound.Volume = vol / 100
+                        CurrentSound.Volume = currentVolume / 100
                     end
                 end
                 
-                local function GetAngle(inputPos, centerPos)
-                    local dx = inputPos.X - centerPos.X
-                    local dy = inputPos.Y - centerPos.Y
-                    return math.deg(math.atan2(dy, dx))
-                end
-                
-                UpdateKnob(50)
-                
-                knobContainer.InputBegan:Connect(function(input)
+                volTrack.InputBegan:Connect(function(input)
                     if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
-                        isDraggingKnob = true
-                        local center = knobContainer.AbsolutePosition + Vector2.new(40, 40)
-                        startAngle = GetAngle(input.Position, center)
-                        currentAngle = startAngle
+                        isDragging = true
+                        local relX = math.clamp((input.Position.X - volTrack.AbsolutePosition.X) / volTrack.AbsoluteSize.X, 0, 1)
+                        UpdateVolume(relX)
                     end
                 end)
                 
-                knobContainer.InputEnded:Connect(function()
-                    isDraggingKnob = false
+                volTrack.InputEnded:Connect(function()
+                    isDragging = false
                 end)
                 
                 game:GetService("UserInputService").InputChanged:Connect(function(input)
-                    if isDraggingKnob and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
-                        local center = knobContainer.AbsolutePosition + Vector2.new(40, 40)
-                        local newAngle = GetAngle(input.Position, center)
-                        local deltaAngle = newAngle - currentAngle
-                        currentAngle = newAngle
-                        
-                        local totalAngle = pointerRotation + deltaAngle
-                        totalAngle = math.clamp(totalAngle, -135, 135)
-                        pointer.Rotation = totalAngle
-                        pointerRotation = totalAngle
-                        
-                        local vol = AngleToVolume(totalAngle)
-                        currentVolume = vol
-                        volDisplay.Text = vol .. "%"
-                        if CurrentSound then
-                            CurrentSound.Volume = vol / 100
-                        end
+                    if isDragging and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
+                        local relX = math.clamp((input.Position.X - volTrack.AbsolutePosition.X) / volTrack.AbsoluteSize.X, 0, 1)
+                        UpdateVolume(relX)
                     end
                 end)
                 
@@ -2439,7 +2388,7 @@ MusicTab:AddButton({
             end
             
             CreateMusicUI()
-            print("背景音乐悬浮球已加载（圆形旋钮0-100）")
+            print("背景音乐悬浮球已加载（拖动条0-100）")
         ]])()
         OrionLib:MakeNotification({Name = "⚡ 已加载", Content = "背景音乐悬浮球已加载", Image = "rbxassetid://4483345998", Time = 2})
     end
@@ -2449,7 +2398,7 @@ MusicTab:AddLabel("════════════════════�
 MusicTab:AddLabel("  说 明")
 MusicTab:AddLabel("  点击按钮加载悬浮球")
 MusicTab:AddLabel("  点击⚡球展开菜单")
-MusicTab:AddLabel("  圆形旋钮控制音量0-100%")
+MusicTab:AddLabel("  拖动条控制音量0-100%")
 MusicTab:AddLabel("════════════════════════")
 
 -- ==================== 翻译脚本标签页 ====================
