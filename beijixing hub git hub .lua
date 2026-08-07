@@ -2718,7 +2718,7 @@ TeleportTab:AddButton({
             if hit and pos then
                 local rootPart = char:FindFirstChild("HumanoidRootPart")
                 if rootPart then
-                    rootPart.CFrame = CFrame.new(pos + Vector3.new(0, 2, 0))
+                    rootPart.CFrame = CFrame.new(pos + Vector3.new(0, 3, 0))
                     print("传送道具：已传送到", pos)
                     OrionLib:MakeNotification({Name = "📤 已传送", Content = "传送到点击位置", Image = "rbxassetid://4483345998", Time = 2})
                 end
@@ -2736,7 +2736,7 @@ TeleportTab:AddLabel("  说 明")
 TeleportTab:AddLabel("  点击玩家名传送到他身边")
 TeleportTab:AddLabel("  点击回到原位返回")
 TeleportTab:AddLabel("  获取传送道具点击地面传送")
-TeleportTab:AddLabel("════════════════════════")-- ==================== 本地方块子页 ====================
+TeleportTab:AddLabel("════════════════════════")-- ==================== 本地方块子页（双模式） ====================
 local BlockTab = Window:MakeTab({
     Name = "本地方块",
     Icon = "rbxassetid://4483345998",
@@ -2744,7 +2744,7 @@ local BlockTab = Window:MakeTab({
 })
 
 BlockTab:AddLabel("════════════════════════")
-BlockTab:AddLabel("  本 地 半 实 体 方 块")
+BlockTab:AddLabel("  本 地 方 块")
 BlockTab:AddLabel("════════════════════════")
 
 local Player = game.Players.LocalPlayer
@@ -2752,9 +2752,9 @@ local UserInputService = game:GetService("UserInputService")
 local LocalBlock = nil
 local BlockSize = Vector3.new(5, 1, 5)
 local BlockColor = Color3.fromRGB(0, 150, 255)
-local BlockEnabled = false
-local BlockMode = "自动"
-local BlockConnection = nil
+local AutoEnabled = false
+local ClickEnabled = false
+local AutoConnection = nil
 local TouchConnection = nil
 
 local function ClearBlock()
@@ -2762,170 +2762,110 @@ local function ClearBlock()
         LocalBlock:Destroy()
         LocalBlock = nil
     end
-    if BlockConnection then
-        BlockConnection:Disconnect()
-        BlockConnection = nil
-    end
 end
 
 local function CreateBlock(position)
     ClearBlock()
-    
     LocalBlock = Instance.new("Part")
     LocalBlock.Size = BlockSize
     LocalBlock.Position = position
     LocalBlock.Anchored = true
     LocalBlock.Transparency = 0.3
     LocalBlock.Color = BlockColor
-    LocalBlock.Material = Enum.Material.Neon
+    LocalBlock.Material = Enum.Material.SmoothPlastic
     LocalBlock.Parent = workspace
-    LocalBlock.CanCollide = false
-    
-    BlockConnection = game:GetService("RunService").Heartbeat:Connect(function()
-        if not BlockEnabled or not LocalBlock then return end
-        local char = Player.Character
-        if not char then return end
-        local rootPart = char:FindFirstChild("HumanoidRootPart")
-        if not rootPart then return end
-        
-        local blockPos = LocalBlock.Position
-        local blockSize = LocalBlock.Size
-        local charPos = rootPart.Position
-        
-        if charPos.X > blockPos.X - blockSize.X/2 and charPos.X < blockPos.X + blockSize.X/2 then
-            if charPos.Z > blockPos.Z - blockSize.Z/2 and charPos.Z < blockPos.Z + blockSize.Z/2 then
-                if charPos.Y < blockPos.Y + blockSize.Y/2 + 2 and charPos.Y > blockPos.Y - blockSize.Y/2 then
-                    local vel = rootPart.AssemblyLinearVelocity
-                    if vel.Y < 0 then
-                        rootPart.AssemblyLinearVelocity = Vector3.new(vel.X, 0, vel.Z)
-                    end
-                    if charPos.Y < blockPos.Y + blockSize.Y/2 + 1.5 then
-                        rootPart.Position = Vector3.new(charPos.X, blockPos.Y + blockSize.Y/2 + 1.5, charPos.Z)
-                    end
-                end
-            end
-        end
-    end)
+    LocalBlock.CanCollide = true
+    print("方块已生成在:", position)
+    OrionLib:MakeNotification({Name = "🧱 已生成", Content = "方块已生成", Image = "rbxassetid://4483345998", Time = 2})
 end
 
 local function AutoGenerate()
-    if not BlockEnabled then return end
+    if not AutoEnabled then return end
     local char = Player.Character
     if not char then return end
     local rootPart = char:FindFirstChild("HumanoidRootPart")
     if not rootPart then return end
-    
     local pos = rootPart.Position - Vector3.new(0, BlockSize.Y/2 + 1, 0)
     CreateBlock(pos)
 end
 
 local function OnTouchTap(touch, processed)
-    if processed or not BlockEnabled or BlockMode ~= "点击" then return end
+    if processed or not ClickEnabled then return end
     local camera = workspace.CurrentCamera
     local ray = camera:ScreenPointToRay(touch.Position.X, touch.Position.Y)
     local hit, pos, normal = workspace:FindPartOnRay(ray, Player.Character)
-    if hit then
-        local blockPos = pos + Vector3.new(0, BlockSize.Y/2, 0)
-        CreateBlock(blockPos)
-        print("触摸生成本地方块")
-        OrionLib:MakeNotification({Name = "🧱 已生成", Content = "点击位置生成本地方块", Image = "rbxassetid://4483345998", Time = 1})
+    if hit and pos then
+        CreateBlock(pos + Vector3.new(0, BlockSize.Y/2, 0))
     end
 end
 
 BlockTab:AddToggle({
-    Name = "开启本地方块",
+    Name = "自动生成（脚下跟随）",
     Default = false,
     Callback = function(Value)
-        BlockEnabled = Value
+        AutoEnabled = Value
         if Value then
-            if BlockMode == "自动" then
-                AutoGenerate()
-            else
-                TouchConnection = UserInputService.TouchTap:Connect(OnTouchTap)
-                print("点击模式已开启，触摸屏幕生成方块")
-                OrionLib:MakeNotification({Name = "🖱️ 点击模式", Content = "触摸屏幕生成方块", Image = "rbxassetid://4483345998", Time = 2})
+            if AutoConnection then
+                AutoConnection:Disconnect()
+                AutoConnection = nil
             end
+            AutoGenerate()
+            AutoConnection = game:GetService("RunService").Heartbeat:Connect(function()
+                if AutoEnabled then
+                    AutoGenerate()
+                end
+            end)
+            print("自动模式已开启")
+            OrionLib:MakeNotification({Name = "✅ 已开启", Content = "自动生成已开启", Image = "rbxassetid://4483345998", Time = 2})
         else
-            ClearBlock()
-            if TouchConnection then
-                TouchConnection:Disconnect()
-                TouchConnection = nil
+            if AutoConnection then
+                AutoConnection:Disconnect()
+                AutoConnection = nil
             end
-            OrionLib:MakeNotification({Name = "❌ 已关闭", Content = "本地方块已关闭", Image = "rbxassetid://4483345998", Time = 2})
+            if not ClickEnabled then
+                ClearBlock()
+            end
+            print("自动模式已关闭")
+            OrionLib:MakeNotification({Name = "❌ 已关闭", Content = "自动生成已关闭", Image = "rbxassetid://4483345998", Time = 2})
         end
     end
 })
 
-BlockTab:AddDropdown({
-    Name = "生成模式",
-    Default = "自动",
-    Options = {"自动", "点击"},
+BlockTab:AddToggle({
+    Name = "点击生成（点哪生成哪）",
+    Default = false,
     Callback = function(Value)
-        BlockMode = Value
-        if BlockEnabled then
-            ClearBlock()
+        ClickEnabled = Value
+        if Value then
+            TouchConnection = UserInputService.TouchTap:Connect(OnTouchTap)
+            print("点击模式已开启")
+            OrionLib:MakeNotification({Name = "✅ 已开启", Content = "点击生成已开启", Image = "rbxassetid://4483345998", Time = 2})
+        else
             if TouchConnection then
                 TouchConnection:Disconnect()
                 TouchConnection = nil
             end
-            if BlockMode == "自动" then
-                AutoGenerate()
-                print("切换到自动模式")
-            else
-                TouchConnection = UserInputService.TouchTap:Connect(OnTouchTap)
-                print("切换到点击模式")
+            if not AutoEnabled then
+                ClearBlock()
             end
+            print("点击模式已关闭")
+            OrionLib:MakeNotification({Name = "❌ 已关闭", Content = "点击生成已关闭", Image = "rbxassetid://4483345998", Time = 2})
         end
     end
 })
 
 BlockTab:AddSlider({
-    Name = "宽度 (X轴)",
+    Name = "方块大小",
     Min = 1,
     Max = 20,
     Default = 5,
     Color = Color3.fromRGB(100, 200, 255),
     Increment = 1,
-    ValueName = "宽度",
+    ValueName = "大小",
     Callback = function(Value)
-        BlockSize = Vector3.new(Value, BlockSize.Y, BlockSize.Z)
-        if BlockEnabled then
-            ClearBlock()
-            if BlockMode == "自动" then AutoGenerate() end
-        end
-    end
-})
-
-BlockTab:AddSlider({
-    Name = "高度 (Y轴)",
-    Min = 0.5,
-    Max = 10,
-    Default = 1,
-    Color = Color3.fromRGB(255, 200, 100),
-    Increment = 0.5,
-    ValueName = "高度",
-    Callback = function(Value)
-        BlockSize = Vector3.new(BlockSize.X, Value, BlockSize.Z)
-        if BlockEnabled then
-            ClearBlock()
-            if BlockMode == "自动" then AutoGenerate() end
-        end
-    end
-})
-
-BlockTab:AddSlider({
-    Name = "长度 (Z轴)",
-    Min = 1,
-    Max = 20,
-    Default = 5,
-    Color = Color3.fromRGB(100, 255, 200),
-    Increment = 1,
-    ValueName = "长度",
-    Callback = function(Value)
-        BlockSize = Vector3.new(BlockSize.X, BlockSize.Y, Value)
-        if BlockEnabled then
-            ClearBlock()
-            if BlockMode == "自动" then AutoGenerate() end
+        BlockSize = Vector3.new(Value, 1, Value)
+        if LocalBlock then
+            LocalBlock.Size = BlockSize
         end
     end
 })
@@ -2946,24 +2886,8 @@ BlockTab:AddDropdown({
             ["白色"] = Color3.fromRGB(255, 255, 255)
         }
         BlockColor = colors[Value] or Color3.fromRGB(0, 150, 255)
-        if BlockEnabled then
-            ClearBlock()
-            if BlockMode == "自动" then AutoGenerate() end
-        end
-    end
-})
-
-BlockTab:AddButton({
-    Name = "刷新方块",
-    Callback = function()
-        if BlockEnabled then
-            ClearBlock()
-            if BlockMode == "自动" then
-                AutoGenerate()
-            else
-                print("点击模式：点击地面生成方块")
-            end
-            OrionLib:MakeNotification({Name = "🔄 已刷新", Content = "方块已刷新", Image = "rbxassetid://4483345998", Time = 2})
+        if LocalBlock then
+            LocalBlock.Color = BlockColor
         end
     end
 })
@@ -2973,16 +2897,49 @@ BlockTab:AddButton({
     Callback = function()
         ClearBlock()
         print("方块已删除")
-        OrionLib:MakeNotification({Name = "🗑️ 已删除", Content = "本地方块已删除", Image = "rbxassetid://4483345998", Time = 2})
+        OrionLib:MakeNotification({Name = "🗑️ 已删除", Content = "方块已删除", Image = "rbxassetid://4483345998", Time = 2})
     end
 })
 
-BlockTab:AddLabel("════════════════════════")
-BlockTab:AddLabel("  说 明")
-BlockTab:AddLabel("  自动：方块跟在脚下")
-BlockTab:AddLabel("  点击：点击地面生成")
-BlockTab:AddLabel("  只有自己能踩上去")
-BlockTab:AddLabel("════════════════════════")
+-- ==================== 脚本链接子页 ====================
+local LinkTab = Window:MakeTab({
+    Name = "脚本链接",
+    Icon = "rbxassetid://4483345998",
+    PremiumOnly = false
+})
+
+LinkTab:AddLabel("════════════════════════")
+LinkTab:AddLabel("  脚 本 链 接")
+LinkTab:AddLabel("════════════════════════")
+
+LinkTab:AddLabel("")
+LinkTab:AddLabel("  点击下方按钮复制加载命令")
+LinkTab:AddLabel("  粘贴到注入器即可执行")
+LinkTab:AddLabel("")
+
+LinkTab:AddButton({
+    Name = "📋 复制本脚本加载命令",
+    Callback = function()
+        local cmd = 'loadstring(game:HttpGet("https://raw.githubusercontent.com/ewiojh/bei-ji-xing-spisp-kshshfi-xi-iu-bs/main/beijixing%20hub%20git%20hub%20.lua"))()'
+        local success = pcall(function()
+            setclipboard(cmd)
+        end)
+        if success then
+            print("加载命令已复制:", cmd)
+            OrionLib:MakeNotification({Name = "📋 已复制", Content = "加载命令已复制到剪贴板", Image = "rbxassetid://4483345998", Time = 3})
+        else
+            print("复制失败，请手动复制:", cmd)
+            OrionLib:MakeNotification({Name = "❌ 复制失败", Content = "请手动复制命令", Image = "rbxassetid://4483345998", Time = 3})
+        end
+    end
+})
+
+LinkTab:AddLabel("")
+LinkTab:AddLabel("════════════════════════")
+LinkTab:AddLabel("  说 明")
+LinkTab:AddLabel("  点击按钮即可复制")
+LinkTab:AddLabel("  粘贴到注入器执行")
+LinkTab:AddLabel("════════════════════════")
 
 -- ==================== 翻译脚本标签页 ====================
 local TranslateTab = Window:MakeTab({
