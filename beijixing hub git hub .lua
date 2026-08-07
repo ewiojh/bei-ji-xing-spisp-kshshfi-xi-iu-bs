@@ -71,6 +71,13 @@ local NoclipConnection = nil
 local InstantInteractEnabled = false
 local InstantInteractConnection = nil
 local FirstPersonEnabled = false
+local DeleteMode = false
+local DeleteConnection = nil
+local DeletedObjects = {}
+local SelfFreezeEnabled = false
+local SelfFreezeConnection = nil
+local GhostModeEnabled = false
+local GhostConnection = nil
 
 Player.CharacterAdded:Connect(function(newChar)
     Character = newChar
@@ -602,6 +609,200 @@ GeneralTab:AddButton({
 })
 
 GeneralTab:AddLabel("════════════════════════")
+GeneralTab:AddLabel("  删 除 / 恢 复 建 筑")
+GeneralTab:AddLabel("════════════════════════")
+
+GeneralTab:AddToggle({
+    Name = "开启删除模式 (点击建筑删除)",
+    Default = false,
+    Callback = function(Value)
+        DeleteMode = Value
+        if Value then
+            local Mouse = Player:GetMouse()
+            DeleteConnection = Mouse.Button1Down:Connect(function()
+                if not DeleteMode then return end
+                local target = Mouse.Target
+                if not target then return end
+                if target:FindFirstAncestorOfClass("Model") then
+                    local model = target:FindFirstAncestorOfClass("Model")
+                    if model and model:FindFirstChild("Humanoid") then
+                        print("不能删除玩家角色")
+                        return
+                    end
+                end
+                if target.Name:lower():find("terrain") then
+                    print("不能删除地形")
+                    return
+                end
+                local objToDelete = target
+                if target.Parent and target.Parent:IsA("Model") then
+                    objToDelete = target.Parent
+                end
+                table.insert(DeletedObjects, {
+                    Object = objToDelete,
+                    Parent = objToDelete.Parent,
+                    Name = objToDelete.Name,
+                    CFrame = objToDelete:IsA("BasePart") and objToDelete.CFrame or nil
+                })
+                pcall(function()
+                    objToDelete:Destroy()
+                    print("已删除:", objToDelete.Name)
+                    OrionLib:MakeNotification({Name = "🗑️ 已删除", Content = objToDelete.Name, Image = "rbxassetid://4483345998", Time = 1})
+                end)
+            end)
+            print("删除模式已开启，点击建筑删除")
+            OrionLib:MakeNotification({Name = "✅ 已开启", Content = "删除模式已开启，点击建筑删除", Image = "rbxassetid://4483345998", Time = 2})
+        else
+            if DeleteConnection then
+                DeleteConnection:Disconnect()
+                DeleteConnection = nil
+            end
+            print("删除模式已关闭")
+            OrionLib:MakeNotification({Name = "❌ 已关闭", Content = "删除模式已关闭", Image = "rbxassetid://4483345998", Time = 2})
+        end
+    end
+})
+
+GeneralTab:AddButton({
+    Name = "一键恢复建筑物",
+    Callback = function()
+        local count = 0
+        for _, data in pairs(DeletedObjects) do
+            pcall(function()
+                local newObj = Instance.new(data.Object.ClassName or "Model")
+                newObj.Name = data.Name
+                newObj.Parent = data.Parent or workspace
+                if data.CFrame and newObj:IsA("BasePart") then
+                    newObj.CFrame = data.CFrame
+                end
+                count = count + 1
+            end)
+        end
+        DeletedObjects = {}
+        print("已恢复:", count, "个建筑")
+        OrionLib:MakeNotification({Name = "🔄 已恢复", Content = "已恢复 " .. count .. " 个建筑", Image = "rbxassetid://4483345998", Time = 2})
+    end
+})
+
+GeneralTab:AddButton({
+    Name = "清空删除记录",
+    Callback = function()
+        DeletedObjects = {}
+        print("删除记录已清空")
+        OrionLib:MakeNotification({Name = "🗑️ 已清空", Content = "删除记录已清空", Image = "rbxassetid://4483345998", Time = 2})
+    end
+})
+
+GeneralTab:AddLabel("════════════════════════")
+GeneralTab:AddLabel("  自 己 定 格")
+GeneralTab:AddLabel("════════════════════════")
+
+GeneralTab:AddToggle({
+    Name = "开启自己定格",
+    Default = false,
+    Callback = function(Value)
+        SelfFreezeEnabled = Value
+        if Value then
+            if SelfFreezeConnection then
+                SelfFreezeConnection:Disconnect()
+                SelfFreezeConnection = nil
+            end
+            SelfFreezeConnection = game:GetService("RunService").Heartbeat:Connect(function()
+                if not SelfFreezeEnabled then return end
+                local char = Player.Character
+                if not char then return end
+                local humanoid = char:FindFirstChild("Humanoid")
+                local rootPart = char:FindFirstChild("HumanoidRootPart")
+                if not humanoid or not rootPart then return end
+                humanoid.PlatformStand = true
+                pcall(function()
+                    humanoid.WalkSpeed = 0
+                    humanoid.JumpPower = 0
+                end)
+                rootPart.AssemblyLinearVelocity = Vector3.new(0, 0, 0)
+                rootPart.AssemblyAngularVelocity = Vector3.new(0, 0, 0)
+            end)
+            print("自己定格已开启")
+            OrionLib:MakeNotification({Name = "✅ 已开启", Content = "自己定格已开启", Image = "rbxassetid://4483345998", Time = 2})
+        else
+            if SelfFreezeConnection then
+                SelfFreezeConnection:Disconnect()
+                SelfFreezeConnection = nil
+            end
+            local char = Player.Character
+            if char then
+                local humanoid = char:FindFirstChild("Humanoid")
+                if humanoid then
+                    humanoid.PlatformStand = false
+                    pcall(function()
+                        humanoid.WalkSpeed = 16
+                        humanoid.JumpPower = 50
+                    end)
+                end
+            end
+            print("自己定格已关闭")
+            OrionLib:MakeNotification({Name = "❌ 已关闭", Content = "自己定格已关闭", Image = "rbxassetid://4483345998", Time = 2})
+        end
+    end
+})
+
+GeneralTab:AddLabel("════════════════════════")
+GeneralTab:AddLabel("  隐 身（视 角 分 离）")
+GeneralTab:AddLabel("════════════════════════")
+
+GeneralTab:AddToggle({
+    Name = "开启隐身（视角分离）",
+    Default = false,
+    Callback = function(Value)
+        GhostModeEnabled = Value
+        if Value then
+            local char = Player.Character
+            if not char then return end
+            local rootPart = char:FindFirstChild("HumanoidRootPart")
+            if not rootPart then return end
+            local camera = workspace.CurrentCamera
+            local camPos = camera.CFrame
+            local farAway = Vector3.new(99999, 99999, 99999)
+            rootPart.CFrame = CFrame.new(farAway)
+            local humanoid = char:FindFirstChild("Humanoid")
+            if humanoid then
+                humanoid.PlatformStand = true
+            end
+            if GhostConnection then
+                GhostConnection:Disconnect()
+                GhostConnection = nil
+            end
+            GhostConnection = game:GetService("RunService").RenderStepped:Connect(function()
+                if not GhostModeEnabled then return end
+                camera.CFrame = camPos
+            end)
+            print("隐身已开启，视角留在原地")
+            OrionLib:MakeNotification({Name = "👻 已开启", Content = "隐身已开启，视角留在原地", Image = "rbxassetid://4483345998", Time = 2})
+        else
+            if GhostConnection then
+                GhostConnection:Disconnect()
+                GhostConnection = nil
+            end
+            local char = Player.Character
+            if char then
+                local rootPart = char:FindFirstChild("HumanoidRootPart")
+                if rootPart then
+                    rootPart.CFrame = CFrame.new(0, 10, 0)
+                end
+                local humanoid = char:FindFirstChild("Humanoid")
+                if humanoid then
+                    humanoid.PlatformStand = false
+                end
+            end
+            local camera = workspace.CurrentCamera
+            camera.CFrame = CFrame.new(0, 10, 0)
+            print("隐身已关闭，角色已返回")
+            OrionLib:MakeNotification({Name = "❌ 已关闭", Content = "隐身已关闭，角色已返回", Image = "rbxassetid://4483345998", Time = 2})
+        end
+    end
+})
+
+GeneralTab:AddLabel("════════════════════════")
 GeneralTab:AddLabel("  重 生")
 GeneralTab:AddLabel("════════════════════════")
 
@@ -639,7 +840,9 @@ GeneralTab:AddButton({
         loadstring(game:HttpGet("https://raw.githubusercontent.com/nvkob1/rbxscripts/refs/heads/main/FlingGUI/FlingGUI.lua"))()
         print("全能甩飞已加载")
     end
-})-- ==================== 飞行标签页 ====================
+})
+
+-- ==================== 飞行标签页 ====================
 local FlyTab = Window:MakeTab({
     Name = "飞行",
     Icon = "rbxassetid://4483345998",
@@ -670,9 +873,7 @@ FlyTab:AddLabel("═════════════════════
 FlyTab:AddLabel("  操 作 说 明")
 FlyTab:AddLabel("  祖国人：按提示操作")
 FlyTab:AddLabel("  Akbarshox V3：按提示操作")
-FlyTab:AddLabel("════════════════════════")
-
--- ==================== 人物透视标签页 ====================
+FlyTab:AddLabel("════════════════════════")-- ==================== 人物透视标签页 ====================
 local ESPTab = Window:MakeTab({
     Name = "人物透视",
     Icon = "rbxassetid://4483345998",
@@ -1024,7 +1225,9 @@ ESPTab:AddLabel("  高亮：玩家身上发光")
 ESPTab:AddLabel("  射线：指向玩家")
 ESPTab:AddLabel("  名字+距离：头顶显示")
 ESPTab:AddLabel("  每个功能独立开关")
-ESPTab:AddLabel("════════════════════════")-- ==================== 物品透视标签页 ====================
+ESPTab:AddLabel("════════════════════════")
+
+-- ==================== 物品透视标签页 ====================
 local ItemTab = Window:MakeTab({
     Name = "物品透视",
     Icon = "rbxassetid://4483345998",
@@ -1276,9 +1479,7 @@ ItemTab:AddLabel("  门透视：绿色高亮标记门")
 ItemTab:AddLabel("  物品高亮：黄色发光标记")
 ItemTab:AddLabel("  名称：显示物品名字")
 ItemTab:AddLabel("  距离：显示离你多远")
-ItemTab:AddLabel("════════════════════════")
-
--- ==================== NPC透视标签页 ====================
+ItemTab:AddLabel("════════════════════════")-- ==================== NPC透视标签页 ====================
 local NPCTab = Window:MakeTab({
     Name = "NPC透视",
     Icon = "rbxassetid://4483345998",
@@ -1536,7 +1737,9 @@ NPCTab:AddLabel("  方框：橙色边框")
 NPCTab:AddLabel("  射线：指向NPC")
 NPCTab:AddLabel("  名字+距离：头顶显示")
 NPCTab:AddLabel("  每个功能独立开关")
-NPCTab:AddLabel("════════════════════════")-- ==================== 道具透视标签页 ====================
+NPCTab:AddLabel("════════════════════════")
+
+-- ==================== 道具透视标签页 ====================
 local Item2Tab = Window:MakeTab({
     Name = "道具透视",
     Icon = "rbxassetid://4483345998",
@@ -1889,7 +2092,298 @@ Item2Tab:AddLabel("  说 明")
 Item2Tab:AddLabel("  识别所有可拾取道具")
 Item2Tab:AddLabel("  方框和高亮自动适配大小")
 Item2Tab:AddLabel("  每个功能独立开关")
-Item2Tab:AddLabel("════════════════════════")
+Item2Tab:AddLabel("════════════════════════")-- ==================== 背景音乐加载器 ====================
+local MusicTab = Window:MakeTab({
+    Name = "背景音乐",
+    Icon = "rbxassetid://4483345998",
+    PremiumOnly = false
+})
+
+MusicTab:AddLabel("════════════════════════")
+MusicTab:AddLabel("  背 景 音 乐 加 载 器")
+MusicTab:AddLabel("════════════════════════")
+
+MusicTab:AddButton({
+    Name = "⚡ 加载背景音乐悬浮球",
+    Callback = function()
+        loadstring([[
+            local Player = game.Players.LocalPlayer
+            local MusicPlaying = false
+            local CurrentSound = nil
+            local CurrentID = ""
+            local MusicUI = nil
+
+            local function CreateMusicUI()
+                if MusicUI then
+                    MusicUI:Destroy()
+                    MusicUI = nil
+                end
+                
+                local screenGui = Instance.new("ScreenGui")
+                screenGui.Name = "MusicBall"
+                screenGui.Parent = game:GetService("CoreGui")
+                
+                local ball = Instance.new("TextButton")
+                ball.Name = "MusicBall"
+                ball.Size = UDim2.new(0, 55, 0, 55)
+                ball.Position = UDim2.new(0.9, -30, 0.1, 10)
+                ball.BackgroundColor3 = Color3.fromRGB(0, 150, 255)
+                ball.Text = "⚡"
+                ball.TextColor3 = Color3.fromRGB(255, 255, 255)
+                ball.TextSize = 28
+                ball.Font = Enum.Font.GothamBold
+                ball.BorderSizePixel = 0
+                ball.Draggable = true
+                ball.Active = true
+                ball.Parent = screenGui
+                
+                local ballCorner = Instance.new("UICorner")
+                ballCorner.CornerRadius = UDim.new(1, 0)
+                ballCorner.Parent = ball
+                
+                local menuFrame = Instance.new("Frame")
+                menuFrame.Name = "MenuFrame"
+                menuFrame.Size = UDim2.new(0, 280, 0, 260)
+                menuFrame.Position = UDim2.new(0.5, -140, 0.5, -130)
+                menuFrame.BackgroundColor3 = Color3.fromRGB(20, 20, 30)
+                menuFrame.BackgroundTransparency = 0.1
+                menuFrame.BorderSizePixel = 2
+                menuFrame.BorderColor3 = Color3.fromRGB(0, 150, 255)
+                menuFrame.Visible = false
+                menuFrame.Draggable = true
+                menuFrame.Active = true
+                menuFrame.Parent = screenGui
+                
+                local menuCorner = Instance.new("UICorner")
+                menuCorner.CornerRadius = UDim.new(0, 12)
+                menuCorner.Parent = menuFrame
+                
+                local titleBar = Instance.new("Frame")
+                titleBar.Size = UDim2.new(1, 0, 0, 35)
+                titleBar.Position = UDim2.new(0, 0, 0, 0)
+                titleBar.BackgroundColor3 = Color3.fromRGB(0, 150, 255)
+                titleBar.BackgroundTransparency = 0.3
+                titleBar.BorderSizePixel = 0
+                titleBar.Parent = menuFrame
+                
+                local titleCorner = Instance.new("UICorner")
+                titleCorner.CornerRadius = UDim.new(0, 12)
+                titleCorner.Parent = titleBar
+                
+                local titleText = Instance.new("TextLabel")
+                titleText.Size = UDim2.new(1, -40, 1, 0)
+                titleText.Position = UDim2.new(0, 10, 0, 0)
+                titleText.Text = "🎵 背景音乐"
+                titleText.TextColor3 = Color3.fromRGB(255, 255, 255)
+                titleText.TextSize = 16
+                titleText.Font = Enum.Font.GothamBold
+                titleText.TextXAlignment = Enum.TextXAlignment.Left
+                titleText.BackgroundTransparency = 1
+                titleText.Parent = titleBar
+                
+                local minBtn = Instance.new("TextButton")
+                minBtn.Size = UDim2.new(0, 30, 0, 30)
+                minBtn.Position = UDim2.new(1, -35, 0, 2)
+                minBtn.Text = "−"
+                minBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+                minBtn.TextSize = 20
+                minBtn.Font = Enum.Font.GothamBold
+                minBtn.BackgroundTransparency = 1
+                minBtn.BorderSizePixel = 0
+                minBtn.Parent = titleBar
+                
+                local idInput = Instance.new("TextBox")
+                idInput.Size = UDim2.new(1, -20, 0, 30)
+                idInput.Position = UDim2.new(0, 10, 0, 45)
+                idInput.Text = "rbxassetid://"
+                idInput.PlaceholderText = "请输入音频ID"
+                idInput.TextColor3 = Color3.fromRGB(255, 255, 255)
+                idInput.BackgroundColor3 = Color3.fromRGB(30, 30, 40)
+                idInput.BorderSizePixel = 1
+                idInput.BorderColor3 = Color3.fromRGB(100, 100, 120)
+                idInput.Font = Enum.Font.SourceSans
+                idInput.TextScaled = true
+                idInput.Parent = menuFrame
+                
+                local playBtn = Instance.new("TextButton")
+                playBtn.Size = UDim2.new(0, 80, 0, 30)
+                playBtn.Position = UDim2.new(0.5, -85, 0, 85)
+                playBtn.Text = "▶ 播放"
+                playBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+                playBtn.TextSize = 14
+                playBtn.Font = Enum.Font.GothamBold
+                playBtn.BackgroundColor3 = Color3.fromRGB(0, 200, 50)
+                playBtn.BorderSizePixel = 0
+                playBtn.Parent = menuFrame
+                
+                local stopBtn = Instance.new("TextButton")
+                stopBtn.Size = UDim2.new(0, 80, 0, 30)
+                stopBtn.Position = UDim2.new(0.5, 5, 0, 85)
+                stopBtn.Text = "⏹ 停止"
+                stopBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+                stopBtn.TextSize = 14
+                stopBtn.Font = Enum.Font.GothamBold
+                stopBtn.BackgroundColor3 = Color3.fromRGB(200, 0, 0)
+                stopBtn.BorderSizePixel = 0
+                stopBtn.Parent = menuFrame
+                
+                local volSlider = Instance.new("Frame")
+                volSlider.Size = UDim2.new(1, -20, 0, 20)
+                volSlider.Position = UDim2.new(0, 10, 0, 130)
+                volSlider.BackgroundColor3 = Color3.fromRGB(38, 38, 48)
+                volSlider.BorderSizePixel = 0
+                volSlider.Parent = menuFrame
+                
+                local volFill = Instance.new("Frame")
+                volFill.Size = UDim2.new(0.5, 0, 1, 0)
+                volFill.BackgroundColor3 = Color3.fromRGB(0, 229, 255)
+                volFill.BorderSizePixel = 0
+                volFill.Parent = volSlider
+                
+                local volLabel = Instance.new("TextLabel")
+                volLabel.Size = UDim2.new(1, 0, 0, 20)
+                volLabel.Position = UDim2.new(0, 0, 0, 155)
+                volLabel.Text = "音量: 5"
+                volLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
+                volLabel.TextSize = 12
+                volLabel.Font = Enum.Font.SourceSans
+                volLabel.BackgroundTransparency = 1
+                volLabel.Parent = menuFrame
+                
+                local loopToggle = Instance.new("TextButton")
+                loopToggle.Size = UDim2.new(0, 80, 0, 25)
+                loopToggle.Position = UDim2.new(0.5, -40, 0, 185)
+                loopToggle.Text = "🔁 循环"
+                loopToggle.TextColor3 = Color3.fromRGB(255, 255, 255)
+                loopToggle.TextSize = 12
+                loopToggle.Font = Enum.Font.GothamBold
+                loopToggle.BackgroundColor3 = Color3.fromRGB(0, 150, 255)
+                loopToggle.BorderSizePixel = 0
+                loopToggle.Parent = menuFrame
+                
+                local currentVolume = 5
+                local isLoop = true
+                local isDragging = false
+                local sound = nil
+                
+                local function PlayMusic(id)
+                    if not id or id == "" then
+                        print("请输入音频ID")
+                        return
+                    end
+                    if not string.find(id, "rbxassetid://") then
+                        id = "rbxassetid://" .. id
+                    end
+                    if sound then
+                        sound:Stop()
+                        sound:Destroy()
+                        sound = nil
+                    end
+                    sound = Instance.new("Sound")
+                    sound.SoundId = id
+                    sound.Looped = isLoop
+                    sound.Volume = currentVolume / 10
+                    local playerGui = Player:FindFirstChild("PlayerGui")
+                    if playerGui then
+                        sound.Parent = playerGui
+                    else
+                        sound.Parent = Player
+                    end
+                    sound:Play()
+                    MusicPlaying = true
+                    print("正在播放:", id)
+                end
+                
+                local function StopMusic()
+                    if sound then
+                        sound:Stop()
+                        sound:Destroy()
+                        sound = nil
+                    end
+                    MusicPlaying = false
+                    print("音乐已停止")
+                end
+                
+                -- 球点击切换菜单
+                ball.MouseButton1Click:Connect(function()
+                    menuFrame.Visible = not menuFrame.Visible
+                end)
+                
+                -- 最小化
+                minBtn.MouseButton1Click:Connect(function()
+                    menuFrame.Visible = false
+                end)
+                
+                -- 播放
+                playBtn.MouseButton1Click:Connect(function()
+                    local id = idInput.Text
+                    if id == "rbxassetid://" or id == "" then
+                        print("请输入音频ID")
+                        return
+                    end
+                    PlayMusic(id)
+                end)
+                
+                -- 停止
+                stopBtn.MouseButton1Click:Connect(function()
+                    StopMusic()
+                end)
+                
+                -- 循环切换
+                loopToggle.MouseButton1Click:Connect(function()
+                    isLoop = not isLoop
+                    loopToggle.Text = isLoop and "🔁 循环" or "🔁 单次"
+                    loopToggle.BackgroundColor3 = isLoop and Color3.fromRGB(0, 150, 255) or Color3.fromRGB(100, 100, 100)
+                    if sound then
+                        sound.Looped = isLoop
+                    end
+                end)
+                
+                -- 音量滑条
+                volSlider.InputBegan:Connect(function(input)
+                    if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+                        isDragging = true
+                    end
+                end)
+                volSlider.InputEnded:Connect(function()
+                    isDragging = false
+                end)
+                game:GetService("UserInputService").InputChanged:Connect(function(input)
+                    if isDragging and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
+                        local relX = math.clamp((input.Position.X - volSlider.AbsolutePosition.X) / volSlider.AbsoluteSize.X, 0, 1)
+                        currentVolume = math.floor(relX * 10)
+                        volFill.Size = UDim2.new(relX, 0, 1, 0)
+                        volLabel.Text = "音量: " .. currentVolume
+                        if sound then
+                            sound.Volume = currentVolume / 10
+                        end
+                    end
+                end)
+                
+                -- 防止用户删除前缀
+                idInput:GetPropertyChangedSignal("Text"):Connect(function()
+                    if not string.find(idInput.Text, "rbxassetid://") then
+                        idInput.Text = "rbxassetid://"
+                        idInput.CursorPosition = #idInput.Text
+                    end
+                end)
+                
+                MusicUI = screenGui
+            end
+            
+            CreateMusicUI()
+            print("背景音乐悬浮球已加载")
+        ]])()
+        OrionLib:MakeNotification({Name = "⚡ 已加载", Content = "背景音乐悬浮球已加载", Image = "rbxassetid://4483345998", Time = 2})
+    end
+})
+
+MusicTab:AddLabel("════════════════════════")
+MusicTab:AddLabel("  说 明")
+MusicTab:AddLabel("  点击按钮加载悬浮球")
+MusicTab:AddLabel("  点击⚡球展开菜单")
+MusicTab:AddLabel("  输入ID播放音乐")
+MusicTab:AddLabel("════════════════════════")
 
 -- ==================== 翻译脚本标签页 ====================
 local TranslateTab = Window:MakeTab({
@@ -1948,7 +2442,9 @@ AimbotTab:AddLabel("════════════════════
 AimbotTab:AddLabel("  说 明")
 AimbotTab:AddLabel("  点击按钮加载自瞄")
 AimbotTab:AddLabel("  按脚本提示操作")
-AimbotTab:AddLabel("════════════════════════")-- ==================== 脚本仓库标签页 ====================
+AimbotTab:AddLabel("════════════════════════")
+
+-- ==================== 脚本仓库标签页 ====================
 local ScriptTab = Window:MakeTab({
     Name = "脚本仓库",
     Icon = "rbxassetid://4483345998",
