@@ -2756,7 +2756,7 @@ TeleportTab:AddLabel("  点击玩家名传送到他身边")
 TeleportTab:AddLabel("  点击回到原位返回")
 TeleportTab:AddLabel("  重置传送列表清空所有数据")
 TeleportTab:AddLabel("  获取传送道具点击地面传送")
-TeleportTab:AddLabel("════════════════════════")-- ==================== 本地方块子页（双模式） ====================
+TeleportTab:AddLabel("════════════════════════")-- ==================== 本地方块子页（自动生成 + 速度调节 + 透明度） ====================
 local BlockTab = Window:MakeTab({
     Name = "本地方块",
     Icon = "rbxassetid://4483345998",
@@ -2764,18 +2764,18 @@ local BlockTab = Window:MakeTab({
 })
 
 BlockTab:AddLabel("════════════════════════")
-BlockTab:AddLabel("  本 地 方 块")
+BlockTab:AddLabel("  本 地 方 块（自动生成）")
 BlockTab:AddLabel("════════════════════════")
 
 local Player = game.Players.LocalPlayer
-local UserInputService = game:GetService("UserInputService")
 local LocalBlock = nil
 local BlockSize = Vector3.new(5, 1, 5)
 local BlockColor = Color3.fromRGB(0, 150, 255)
+local BlockTransparency = 0.3
 local AutoEnabled = false
-local ClickEnabled = false
+local UpdateSpeed = 0.1
 local AutoConnection = nil
-local TouchConnection = nil
+local Timer = 0
 
 local function ClearBlock()
     if LocalBlock then
@@ -2790,13 +2790,11 @@ local function CreateBlock(position)
     LocalBlock.Size = BlockSize
     LocalBlock.Position = position
     LocalBlock.Anchored = true
-    LocalBlock.Transparency = 0.3
+    LocalBlock.Transparency = BlockTransparency
     LocalBlock.Color = BlockColor
     LocalBlock.Material = Enum.Material.SmoothPlastic
     LocalBlock.Parent = workspace
     LocalBlock.CanCollide = true
-    print("方块已生成在:", position)
-    OrionLib:MakeNotification({Name = "🧱 已生成", Content = "方块已生成", Image = "rbxassetid://4483345998", Time = 2})
 end
 
 local function AutoGenerate()
@@ -2809,68 +2807,51 @@ local function AutoGenerate()
     CreateBlock(pos)
 end
 
-local function OnTouchTap(touch, processed)
-    if processed or not ClickEnabled then return end
-    local camera = workspace.CurrentCamera
-    local ray = camera:ScreenPointToRay(touch.Position.X, touch.Position.Y)
-    local hit, pos, normal = workspace:FindPartOnRay(ray, Player.Character)
-    if hit and pos then
-        CreateBlock(pos + Vector3.new(0, BlockSize.Y/2, 0))
-    end
-end
-
 BlockTab:AddToggle({
-    Name = "自动生成（脚下跟随）",
+    Name = "开启本地方块",
     Default = false,
     Callback = function(Value)
         AutoEnabled = Value
         if Value then
+            Timer = 0
             if AutoConnection then
                 AutoConnection:Disconnect()
                 AutoConnection = nil
             end
             AutoGenerate()
-            AutoConnection = game:GetService("RunService").Heartbeat:Connect(function()
-                if AutoEnabled then
+            AutoConnection = game:GetService("RunService").Heartbeat:Connect(function(deltaTime)
+                if not AutoEnabled then return end
+                Timer = Timer + deltaTime
+                if Timer >= UpdateSpeed then
+                    Timer = 0
                     AutoGenerate()
                 end
             end)
-            print("自动模式已开启")
-            OrionLib:MakeNotification({Name = "✅ 已开启", Content = "自动生成已开启", Image = "rbxassetid://4483345998", Time = 2})
+            print("本地方块已开启")
+            OrionLib:MakeNotification({Name = "✅ 已开启", Content = "本地方块已开启", Image = "rbxassetid://4483345998", Time = 2})
         else
             if AutoConnection then
                 AutoConnection:Disconnect()
                 AutoConnection = nil
             end
-            if not ClickEnabled then
-                ClearBlock()
-            end
-            print("自动模式已关闭")
-            OrionLib:MakeNotification({Name = "❌ 已关闭", Content = "自动生成已关闭", Image = "rbxassetid://4483345998", Time = 2})
+            ClearBlock()
+            print("本地方块已关闭")
+            OrionLib:MakeNotification({Name = "❌ 已关闭", Content = "本地方块已关闭", Image = "rbxassetid://4483345998", Time = 2})
         end
     end
 })
 
-BlockTab:AddToggle({
-    Name = "点击生成（点哪生成哪）",
-    Default = false,
+BlockTab:AddSlider({
+    Name = "生成速度（秒/次）",
+    Min = 0.05,
+    Max = 2,
+    Default = 0.1,
+    Color = Color3.fromRGB(100, 200, 255),
+    Increment = 0.05,
+    ValueName = "秒",
     Callback = function(Value)
-        ClickEnabled = Value
-        if Value then
-            TouchConnection = UserInputService.TouchTap:Connect(OnTouchTap)
-            print("点击模式已开启")
-            OrionLib:MakeNotification({Name = "✅ 已开启", Content = "点击生成已开启", Image = "rbxassetid://4483345998", Time = 2})
-        else
-            if TouchConnection then
-                TouchConnection:Disconnect()
-                TouchConnection = nil
-            end
-            if not AutoEnabled then
-                ClearBlock()
-            end
-            print("点击模式已关闭")
-            OrionLib:MakeNotification({Name = "❌ 已关闭", Content = "点击生成已关闭", Image = "rbxassetid://4483345998", Time = 2})
-        end
+        UpdateSpeed = Value
+        print("生成速度已设为:", Value, "秒")
     end
 })
 
@@ -2879,7 +2860,7 @@ BlockTab:AddSlider({
     Min = 1,
     Max = 20,
     Default = 5,
-    Color = Color3.fromRGB(100, 200, 255),
+    Color = Color3.fromRGB(255, 200, 100),
     Increment = 1,
     ValueName = "大小",
     Callback = function(Value)
@@ -2887,6 +2868,23 @@ BlockTab:AddSlider({
         if LocalBlock then
             LocalBlock.Size = BlockSize
         end
+    end
+})
+
+BlockTab:AddSlider({
+    Name = "方块透明度（粉）",
+    Min = 1,
+    Max = 100,
+    Default = 70,
+    Color = Color3.fromRGB(255, 100, 200),
+    Increment = 1,
+    ValueName = "%",
+    Callback = function(Value)
+        BlockTransparency = 1 - (Value / 100)
+        if LocalBlock then
+            LocalBlock.Transparency = BlockTransparency
+        end
+        print("透明度已设为:", Value, "%")
     end
 })
 
@@ -2920,6 +2918,13 @@ BlockTab:AddButton({
         OrionLib:MakeNotification({Name = "🗑️ 已删除", Content = "方块已删除", Image = "rbxassetid://4483345998", Time = 2})
     end
 })
+
+BlockTab:AddLabel("════════════════════════")
+BlockTab:AddLabel("  说 明")
+BlockTab:AddLabel("  开启后在脚下自动生成方块")
+BlockTab:AddLabel("  可调节生成速度")
+BlockTab:AddLabel("  可调大小、颜色、透明度")
+BlockTab:AddLabel("════════════════════════")
 
 -- ==================== 脚本链接子页 ====================
 local LinkTab = Window:MakeTab({
@@ -3120,6 +3125,67 @@ ScriptTab:AddLabel("  点击按钮加载对应脚本")
 ScriptTab:AddLabel("  共9个脚本合集")
 ScriptTab:AddLabel("  加载后按提示操作")
 ScriptTab:AddLabel("════════════════════════")
+
+-- ==================== 魔法子页 ====================
+local MagicTab = Window:MakeTab({
+    Name = "魔法",
+    Icon = "rbxassetid://4483345998",
+    PremiumOnly = false
+})
+
+MagicTab:AddLabel("════════════════════════")
+MagicTab:AddLabel("  魔 法 功 能")
+MagicTab:AddLabel("════════════════════════")
+
+local Player = game.Players.LocalPlayer
+
+local function SetPartTransparency(partName, transparent)
+    local char = Player.Character
+    if not char then return end
+    local part = char:FindFirstChild(partName)
+    if part and part:IsA("BasePart") then
+        part.Transparency = transparent and 1 or 0
+        part.CanCollide = not transparent
+    end
+end
+
+MagicTab:AddToggle({
+    Name = "假断腿（别人可见）",
+    Default = false,
+    Callback = function(Value)
+        for _, name in pairs({"LeftLeg", "RightLeg", "LeftFoot", "RightFoot"}) do
+            SetPartTransparency(name, Value)
+        end
+        print("假断腿:", Value and "已开启" or "已关闭")
+    end
+})
+
+MagicTab:AddToggle({
+    Name = "假无头（别人可见）",
+    Default = false,
+    Callback = function(Value)
+        SetPartTransparency("Head", Value)
+        print("假无头:", Value and "已开启" or "已关闭")
+    end
+})
+
+MagicTab:AddButton({
+    Name = "恢复所有部位",
+    Callback = function()
+        for _, name in pairs({"LeftLeg", "RightLeg", "LeftFoot", "RightFoot", "Head"}) do
+            SetPartTransparency(name, false)
+        end
+        print("已恢复所有部位")
+        OrionLib:MakeNotification({Name = "🔄 已恢复", Content = "所有部位已恢复正常", Image = "rbxassetid://4483345998", Time = 2})
+    end
+})
+
+MagicTab:AddLabel("════════════════════════")
+MagicTab:AddLabel("  说 明")
+MagicTab:AddLabel("  假断腿/假无头别人也能看到")
+MagicTab:AddLabel("  关闭开关即可恢复")
+MagicTab:AddLabel("  不会真的删除角色部件")
+MagicTab:AddLabel("════════════════════════")
 
 -- ==================== 初始化 ====================
 OrionLib:Init()
