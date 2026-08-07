@@ -2092,7 +2092,7 @@ Item2Tab:AddLabel("  说 明")
 Item2Tab:AddLabel("  识别所有可拾取道具")
 Item2Tab:AddLabel("  方框和高亮自动适配大小")
 Item2Tab:AddLabel("  每个功能独立开关")
-Item2Tab:AddLabel("════════════════════════")-- ==================== 背景音乐加载器 ====================
+Item2Tab:AddLabel("════════════════════════")-- ==================== 背景音乐子页（音量双版） ====================
 local MusicTab = Window:MakeTab({
     Name = "背景音乐",
     Icon = "rbxassetid://4483345998",
@@ -2100,289 +2100,155 @@ local MusicTab = Window:MakeTab({
 })
 
 MusicTab:AddLabel("════════════════════════")
-MusicTab:AddLabel("  背 景 音 乐 加 载 器")
+MusicTab:AddLabel("  背 景 音 乐（仅自己听见）")
 MusicTab:AddLabel("════════════════════════")
 
-MusicTab:AddButton({
-    Name = "⚡ 加载背景音乐悬浮球",
-    Callback = function()
-        loadstring([[
-            local Player = game.Players.LocalPlayer
-            local MusicPlaying = false
-            local CurrentSound = nil
-            local CurrentID = ""
-            local MusicUI = nil
+local Player = game.Players.LocalPlayer
+local MusicPlaying = false
+local CurrentSound = nil
+local CurrentID = ""
+local MusicVolume = 5
+local VolumeMode = 1
+local Volume2 = 5
 
-            local function CreateMusicUI()
-                if MusicUI then
-                    MusicUI:Destroy()
-                    MusicUI = nil
-                end
-                
-                local screenGui = Instance.new("ScreenGui")
-                screenGui.Name = "MusicBall"
-                screenGui.Parent = game:GetService("CoreGui")
-                
-                local ball = Instance.new("TextButton")
-                ball.Name = "MusicBall"
-                ball.Size = UDim2.new(0, 55, 0, 55)
-                ball.Position = UDim2.new(0.9, -30, 0.1, 10)
-                ball.BackgroundColor3 = Color3.fromRGB(0, 150, 255)
-                ball.Text = "⚡"
-                ball.TextColor3 = Color3.fromRGB(255, 255, 255)
-                ball.TextSize = 28
-                ball.Font = Enum.Font.GothamBold
-                ball.BorderSizePixel = 0
-                ball.Draggable = true
-                ball.Active = true
-                ball.Parent = screenGui
-                
-                local ballCorner = Instance.new("UICorner")
-                ballCorner.CornerRadius = UDim.new(1, 0)
-                ballCorner.Parent = ball
-                
-                local menuFrame = Instance.new("Frame")
-                menuFrame.Name = "MenuFrame"
-                menuFrame.Size = UDim2.new(0, 280, 0, 260)
-                menuFrame.Position = UDim2.new(0.5, -140, 0.5, -130)
-                menuFrame.BackgroundColor3 = Color3.fromRGB(20, 20, 30)
-                menuFrame.BackgroundTransparency = 0.1
-                menuFrame.BorderSizePixel = 2
-                menuFrame.BorderColor3 = Color3.fromRGB(0, 150, 255)
-                menuFrame.Visible = false
-                menuFrame.Draggable = true
-                menuFrame.Active = true
-                menuFrame.Parent = screenGui
-                
-                local menuCorner = Instance.new("UICorner")
-                menuCorner.CornerRadius = UDim.new(0, 12)
-                menuCorner.Parent = menuFrame
-                
-                local titleBar = Instance.new("Frame")
-                titleBar.Size = UDim2.new(1, 0, 0, 35)
-                titleBar.Position = UDim2.new(0, 0, 0, 0)
-                titleBar.BackgroundColor3 = Color3.fromRGB(0, 150, 255)
-                titleBar.BackgroundTransparency = 0.3
-                titleBar.BorderSizePixel = 0
-                titleBar.Parent = menuFrame
-                
-                local titleCorner = Instance.new("UICorner")
-                titleCorner.CornerRadius = UDim.new(0, 12)
-                titleCorner.Parent = titleBar
-                
-                local titleText = Instance.new("TextLabel")
-                titleText.Size = UDim2.new(1, -40, 1, 0)
-                titleText.Position = UDim2.new(0, 10, 0, 0)
-                titleText.Text = "🎵 背景音乐"
-                titleText.TextColor3 = Color3.fromRGB(255, 255, 255)
-                titleText.TextSize = 16
-                titleText.Font = Enum.Font.GothamBold
-                titleText.TextXAlignment = Enum.TextXAlignment.Left
-                titleText.BackgroundTransparency = 1
-                titleText.Parent = titleBar
-                
-                local minBtn = Instance.new("TextButton")
-                minBtn.Size = UDim2.new(0, 30, 0, 30)
-                minBtn.Position = UDim2.new(1, -35, 0, 2)
-                minBtn.Text = "−"
-                minBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
-                minBtn.TextSize = 20
-                minBtn.Font = Enum.Font.GothamBold
-                minBtn.BackgroundTransparency = 1
-                minBtn.BorderSizePixel = 0
-                minBtn.Parent = titleBar
-                
-                local idInput = Instance.new("TextBox")
-                idInput.Size = UDim2.new(1, -20, 0, 30)
-                idInput.Position = UDim2.new(0, 10, 0, 45)
-                idInput.Text = "rbxassetid://"
-                idInput.PlaceholderText = "请输入音频ID"
-                idInput.TextColor3 = Color3.fromRGB(255, 255, 255)
-                idInput.BackgroundColor3 = Color3.fromRGB(30, 30, 40)
-                idInput.BorderSizePixel = 1
-                idInput.BorderColor3 = Color3.fromRGB(100, 100, 120)
-                idInput.Font = Enum.Font.SourceSans
-                idInput.TextScaled = true
-                idInput.Parent = menuFrame
-                
-                local playBtn = Instance.new("TextButton")
-                playBtn.Size = UDim2.new(0, 80, 0, 30)
-                playBtn.Position = UDim2.new(0.5, -85, 0, 85)
-                playBtn.Text = "▶ 播放"
-                playBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
-                playBtn.TextSize = 14
-                playBtn.Font = Enum.Font.GothamBold
-                playBtn.BackgroundColor3 = Color3.fromRGB(0, 200, 50)
-                playBtn.BorderSizePixel = 0
-                playBtn.Parent = menuFrame
-                
-                local stopBtn = Instance.new("TextButton")
-                stopBtn.Size = UDim2.new(0, 80, 0, 30)
-                stopBtn.Position = UDim2.new(0.5, 5, 0, 85)
-                stopBtn.Text = "⏹ 停止"
-                stopBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
-                stopBtn.TextSize = 14
-                stopBtn.Font = Enum.Font.GothamBold
-                stopBtn.BackgroundColor3 = Color3.fromRGB(200, 0, 0)
-                stopBtn.BorderSizePixel = 0
-                stopBtn.Parent = menuFrame
-                
-                local volSlider = Instance.new("Frame")
-                volSlider.Size = UDim2.new(1, -20, 0, 20)
-                volSlider.Position = UDim2.new(0, 10, 0, 130)
-                volSlider.BackgroundColor3 = Color3.fromRGB(38, 38, 48)
-                volSlider.BorderSizePixel = 0
-                volSlider.Parent = menuFrame
-                
-                local volFill = Instance.new("Frame")
-                volFill.Size = UDim2.new(0.5, 0, 1, 0)
-                volFill.BackgroundColor3 = Color3.fromRGB(0, 229, 255)
-                volFill.BorderSizePixel = 0
-                volFill.Parent = volSlider
-                
-                local volLabel = Instance.new("TextLabel")
-                volLabel.Size = UDim2.new(1, 0, 0, 20)
-                volLabel.Position = UDim2.new(0, 0, 0, 155)
-                volLabel.Text = "音量: 5"
-                volLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
-                volLabel.TextSize = 12
-                volLabel.Font = Enum.Font.SourceSans
-                volLabel.BackgroundTransparency = 1
-                volLabel.Parent = menuFrame
-                
-                local loopToggle = Instance.new("TextButton")
-                loopToggle.Size = UDim2.new(0, 80, 0, 25)
-                loopToggle.Position = UDim2.new(0.5, -40, 0, 185)
-                loopToggle.Text = "🔁 循环"
-                loopToggle.TextColor3 = Color3.fromRGB(255, 255, 255)
-                loopToggle.TextSize = 12
-                loopToggle.Font = Enum.Font.GothamBold
-                loopToggle.BackgroundColor3 = Color3.fromRGB(0, 150, 255)
-                loopToggle.BorderSizePixel = 0
-                loopToggle.Parent = menuFrame
-                
-                local currentVolume = 5
-                local isLoop = true
-                local isDragging = false
-                local sound = nil
-                
-                local function PlayMusic(id)
-                    if not id or id == "" then
-                        print("请输入音频ID")
-                        return
-                    end
-                    if not string.find(id, "rbxassetid://") then
-                        id = "rbxassetid://" .. id
-                    end
-                    if sound then
-                        sound:Stop()
-                        sound:Destroy()
-                        sound = nil
-                    end
-                    sound = Instance.new("Sound")
-                    sound.SoundId = id
-                    sound.Looped = isLoop
-                    sound.Volume = currentVolume / 10
-                    local playerGui = Player:FindFirstChild("PlayerGui")
-                    if playerGui then
-                        sound.Parent = playerGui
-                    else
-                        sound.Parent = Player
-                    end
-                    sound:Play()
-                    MusicPlaying = true
-                    print("正在播放:", id)
-                end
-                
-                local function StopMusic()
-                    if sound then
-                        sound:Stop()
-                        sound:Destroy()
-                        sound = nil
-                    end
-                    MusicPlaying = false
-                    print("音乐已停止")
-                end
-                
-                -- 球点击切换菜单
-                ball.MouseButton1Click:Connect(function()
-                    menuFrame.Visible = not menuFrame.Visible
-                end)
-                
-                -- 最小化
-                minBtn.MouseButton1Click:Connect(function()
-                    menuFrame.Visible = false
-                end)
-                
-                -- 播放
-                playBtn.MouseButton1Click:Connect(function()
-                    local id = idInput.Text
-                    if id == "rbxassetid://" or id == "" then
-                        print("请输入音频ID")
-                        return
-                    end
-                    PlayMusic(id)
-                end)
-                
-                -- 停止
-                stopBtn.MouseButton1Click:Connect(function()
-                    StopMusic()
-                end)
-                
-                -- 循环切换
-                loopToggle.MouseButton1Click:Connect(function()
-                    isLoop = not isLoop
-                    loopToggle.Text = isLoop and "🔁 循环" or "🔁 单次"
-                    loopToggle.BackgroundColor3 = isLoop and Color3.fromRGB(0, 150, 255) or Color3.fromRGB(100, 100, 100)
-                    if sound then
-                        sound.Looped = isLoop
-                    end
-                end)
-                
-                -- 音量滑条
-                volSlider.InputBegan:Connect(function(input)
-                    if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
-                        isDragging = true
-                    end
-                end)
-                volSlider.InputEnded:Connect(function()
-                    isDragging = false
-                end)
-                game:GetService("UserInputService").InputChanged:Connect(function(input)
-                    if isDragging and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
-                        local relX = math.clamp((input.Position.X - volSlider.AbsolutePosition.X) / volSlider.AbsoluteSize.X, 0, 1)
-                        currentVolume = math.floor(relX * 10)
-                        volFill.Size = UDim2.new(relX, 0, 1, 0)
-                        volLabel.Text = "音量: " .. currentVolume
-                        if sound then
-                            sound.Volume = currentVolume / 10
-                        end
-                    end
-                end)
-                
-                -- 防止用户删除前缀
-                idInput:GetPropertyChangedSignal("Text"):Connect(function()
-                    if not string.find(idInput.Text, "rbxassetid://") then
-                        idInput.Text = "rbxassetid://"
-                        idInput.CursorPosition = #idInput.Text
-                    end
-                end)
-                
-                MusicUI = screenGui
-            end
-            
-            CreateMusicUI()
-            print("背景音乐悬浮球已加载")
-        ]])()
-        OrionLib:MakeNotification({Name = "⚡ 已加载", Content = "背景音乐悬浮球已加载", Image = "rbxassetid://4483345998", Time = 2})
+local function PlayMusic(id)
+    if not id or id == "" then
+        print("请输入音频ID")
+        OrionLib:MakeNotification({Name = "⚠️ 提示", Content = "请先输入音频ID", Image = "rbxassetid://4483345998", Time = 2})
+        return
+    end
+    if not string.find(id, "rbxassetid://") then
+        id = "rbxassetid://" .. id
+    end
+    if CurrentSound then
+        CurrentSound:Stop()
+        CurrentSound:Destroy()
+        CurrentSound = nil
+    end
+    local vol = (VolumeMode == 1) and (MusicVolume / 10) or (Volume2 / 100)
+    CurrentSound = Instance.new("Sound")
+    CurrentSound.SoundId = id
+    CurrentSound.Looped = true
+    CurrentSound.Volume = vol
+    local playerGui = Player:FindFirstChild("PlayerGui")
+    if playerGui then
+        CurrentSound.Parent = playerGui
+    else
+        CurrentSound.Parent = Player
+    end
+    CurrentSound:Play()
+    MusicPlaying = true
+    CurrentID = id
+    print("正在播放:", id, "音量:", vol)
+    OrionLib:MakeNotification({Name = "🎵 播放中", Content = "音乐已开始播放", Image = "rbxassetid://4483345998", Time = 2})
+end
+
+local function StopMusic()
+    if CurrentSound then
+        CurrentSound:Stop()
+        CurrentSound:Destroy()
+        CurrentSound = nil
+    end
+    MusicPlaying = false
+    print("音乐已停止")
+    OrionLib:MakeNotification({Name = "⏹️ 已停止", Content = "音乐已停止", Image = "rbxassetid://4483345998", Time = 2})
+end
+
+MusicTab:AddTextBox({
+    Name = "音频ID",
+    Default = "rbxassetid://",
+    TextDisappear = false,
+    Callback = function(Value)
+        if not string.find(Value, "rbxassetid://") then
+            Value = "rbxassetid://"
+        end
+        CurrentID = Value
+        print("音频ID已设置:", Value)
+    end
+})
+
+MusicTab:AddButton({
+    Name = "▶ 播放音乐",
+    Callback = function()
+        PlayMusic(CurrentID)
+    end
+})
+
+MusicTab:AddButton({
+    Name = "⏹ 停止音乐",
+    Callback = function()
+        StopMusic()
+    end
+})
+
+MusicTab:AddLabel("")
+MusicTab:AddLabel("━━━ 第一版音量（上限50） ━━━")
+
+MusicTab:AddSlider({
+    Name = "第一版音量",
+    Min = 0,
+    Max = 50,
+    Default = 5,
+    Color = Color3.fromRGB(100, 200, 255),
+    Increment = 1,
+    ValueName = "音量",
+    Callback = function(Value)
+        MusicVolume = Value
+        if VolumeMode == 1 and CurrentSound then
+            CurrentSound.Volume = Value / 10
+        end
+        print("第一版音量已设为:", Value)
+    end
+})
+
+MusicTab:AddToggle({
+    Name = "启用第二版洪亮音乐（上限100）",
+    Default = false,
+    Callback = function(Value)
+        VolumeMode = Value and 2 or 1
+        if CurrentSound then
+            local vol = (VolumeMode == 1) and (MusicVolume / 10) or (Volume2 / 100)
+            CurrentSound.Volume = vol
+        end
+        print("已切换到:", VolumeMode == 1 and "第一版音量" or "第二版洪亮音量")
+    end
+})
+
+MusicTab:AddLabel("━━━ 第二版洪亮音量（上限100） ━━━")
+
+MusicTab:AddSlider({
+    Name = "第二版洪亮音量",
+    Min = 0,
+    Max = 100,
+    Default = 5,
+    Color = Color3.fromRGB(255, 200, 100),
+    Increment = 1,
+    ValueName = "音量",
+    Callback = function(Value)
+        Volume2 = Value
+        if VolumeMode == 2 and CurrentSound then
+            CurrentSound.Volume = Value / 100
+        end
+        print("第二版洪亮音量已设为:", Value)
+    end
+})
+
+MusicTab:AddToggle({
+    Name = "循环播放",
+    Default = true,
+    Callback = function(Value)
+        if CurrentSound then
+            CurrentSound.Looped = Value
+        end
+        print("循环播放:", Value and "已开启" or "已关闭")
     end
 })
 
 MusicTab:AddLabel("════════════════════════")
 MusicTab:AddLabel("  说 明")
-MusicTab:AddLabel("  点击按钮加载悬浮球")
-MusicTab:AddLabel("  点击⚡球展开菜单")
-MusicTab:AddLabel("  输入ID播放音乐")
+MusicTab:AddLabel("  第一版音量：0-50")
+MusicTab:AddLabel("  开启洪亮音乐后：0-100")
+MusicTab:AddLabel("  切换时自动更新当前音量")
 MusicTab:AddLabel("════════════════════════")
 
 -- ==================== 翻译脚本标签页 ====================
