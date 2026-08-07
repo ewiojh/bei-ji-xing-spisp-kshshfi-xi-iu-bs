@@ -70,6 +70,7 @@ local NoclipEnabled = false
 local NoclipConnection = nil
 local InstantInteractEnabled = false
 local InstantInteractConnection = nil
+local FirstPersonEnabled = false
 
 Player.CharacterAdded:Connect(function(newChar)
     Character = newChar
@@ -570,6 +571,37 @@ GeneralTab:AddToggle({
 })
 
 GeneralTab:AddLabel("════════════════════════")
+GeneralTab:AddLabel("  强 制 视 角")
+GeneralTab:AddLabel("════════════════════════")
+
+GeneralTab:AddToggle({
+    Name = "开启强制第一人称",
+    Default = false,
+    Callback = function(Value)
+        FirstPersonEnabled = Value
+        if Value then
+            Player.CameraMode = Enum.CameraMode.LockFirstPerson
+            print("已切换到强制第一人称")
+            OrionLib:MakeNotification({Name = "✅ 已开启", Content = "强制第一人称已开启", Image = "rbxassetid://4483345998", Time = 2})
+        else
+            Player.CameraMode = Enum.CameraMode.Classic
+            print("已切换回第三人称")
+            OrionLib:MakeNotification({Name = "❌ 已关闭", Content = "已切换回第三人称", Image = "rbxassetid://4483345998", Time = 2})
+        end
+    end
+})
+
+GeneralTab:AddButton({
+    Name = "恢复默认视角 (第三人称)",
+    Callback = function()
+        Player.CameraMode = Enum.CameraMode.Classic
+        FirstPersonEnabled = false
+        print("已恢复第三人称")
+        OrionLib:MakeNotification({Name = "🔄 已恢复", Content = "已恢复第三人称视角", Image = "rbxassetid://4483345998", Time = 2})
+    end
+})
+
+GeneralTab:AddLabel("════════════════════════")
 GeneralTab:AddLabel("  重 生")
 GeneralTab:AddLabel("════════════════════════")
 
@@ -607,9 +639,7 @@ GeneralTab:AddButton({
         loadstring(game:HttpGet("https://raw.githubusercontent.com/nvkob1/rbxscripts/refs/heads/main/FlingGUI/FlingGUI.lua"))()
         print("全能甩飞已加载")
     end
-})
-
--- ==================== 飞行标签页 ====================
+})-- ==================== 飞行标签页 ====================
 local FlyTab = Window:MakeTab({
     Name = "飞行",
     Icon = "rbxassetid://4483345998",
@@ -640,7 +670,9 @@ FlyTab:AddLabel("═════════════════════
 FlyTab:AddLabel("  操 作 说 明")
 FlyTab:AddLabel("  祖国人：按提示操作")
 FlyTab:AddLabel("  Akbarshox V3：按提示操作")
-FlyTab:AddLabel("════════════════════════")-- ==================== 人物透视标签页 ====================
+FlyTab:AddLabel("════════════════════════")
+
+-- ==================== 人物透视标签页 ====================
 local ESPTab = Window:MakeTab({
     Name = "人物透视",
     Icon = "rbxassetid://4483345998",
@@ -992,9 +1024,7 @@ ESPTab:AddLabel("  高亮：玩家身上发光")
 ESPTab:AddLabel("  射线：指向玩家")
 ESPTab:AddLabel("  名字+距离：头顶显示")
 ESPTab:AddLabel("  每个功能独立开关")
-ESPTab:AddLabel("════════════════════════")
-
--- ==================== 物品透视标签页 ====================
+ESPTab:AddLabel("════════════════════════")-- ==================== 物品透视标签页 ====================
 local ItemTab = Window:MakeTab({
     Name = "物品透视",
     Icon = "rbxassetid://4483345998",
@@ -1246,7 +1276,9 @@ ItemTab:AddLabel("  门透视：绿色高亮标记门")
 ItemTab:AddLabel("  物品高亮：黄色发光标记")
 ItemTab:AddLabel("  名称：显示物品名字")
 ItemTab:AddLabel("  距离：显示离你多远")
-ItemTab:AddLabel("════════════════════════")-- ==================== NPC透视标签页 ====================
+ItemTab:AddLabel("════════════════════════")
+
+-- ==================== NPC透视标签页 ====================
 local NPCTab = Window:MakeTab({
     Name = "NPC透视",
     Icon = "rbxassetid://4483345998",
@@ -1504,9 +1536,7 @@ NPCTab:AddLabel("  方框：橙色边框")
 NPCTab:AddLabel("  射线：指向NPC")
 NPCTab:AddLabel("  名字+距离：头顶显示")
 NPCTab:AddLabel("  每个功能独立开关")
-NPCTab:AddLabel("════════════════════════")
-
--- ==================== 道具透视标签页 ====================
+NPCTab:AddLabel("════════════════════════")-- ==================== 道具透视标签页 ====================
 local Item2Tab = Window:MakeTab({
     Name = "道具透视",
     Icon = "rbxassetid://4483345998",
@@ -1859,7 +1889,9 @@ Item2Tab:AddLabel("  说 明")
 Item2Tab:AddLabel("  识别所有可拾取道具")
 Item2Tab:AddLabel("  方框和高亮自动适配大小")
 Item2Tab:AddLabel("  每个功能独立开关")
-Item2Tab:AddLabel("════════════════════════")-- ==================== 翻译脚本标签页 ====================
+Item2Tab:AddLabel("════════════════════════")
+
+-- ==================== 翻译脚本标签页 ====================
 local TranslateTab = Window:MakeTab({
     Name = "翻译脚本",
     Icon = "rbxassetid://4483345998",
