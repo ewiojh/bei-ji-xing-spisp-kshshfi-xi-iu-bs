@@ -2560,7 +2560,7 @@ OtherTab:AddToggle({
     end
 })
 
--- ==================== 传送标签页 ====================
+-- ==================== 传送标签页（修复版） ====================
 local TeleportTab = Window:MakeTab({
     Name = "传送",
     Icon = "rbxassetid://4483345998",
@@ -2647,6 +2647,18 @@ local function RefreshTeleportList()
     end
 end
 
+local function ResetTeleportList()
+    for _, btn in pairs(TeleportList) do
+        pcall(function() btn:Destroy() end)
+    end
+    TeleportList = {}
+    OriginalPosition = nil
+    OriginalCFrame = nil
+    print("传送列表已重置")
+    OrionLib:MakeNotification({Name = "🔄 已重置", Content = "传送列表已重置", Image = "rbxassetid://4483345998", Time = 2})
+    RefreshTeleportList()
+end
+
 TeleportTab:AddButton({
     Name = "📍 回到原位",
     Callback = function()
@@ -2670,6 +2682,13 @@ TeleportTab:AddButton({
     Callback = function()
         RefreshTeleportList()
         OrionLib:MakeNotification({Name = "🔄 已刷新", Content = "玩家列表已刷新", Image = "rbxassetid://4483345998", Time = 2})
+    end
+})
+
+TeleportTab:AddButton({
+    Name = "🗑️ 重置传送列表",
+    Callback = function()
+        ResetTeleportList()
     end
 })
 
@@ -2735,6 +2754,7 @@ TeleportTab:AddLabel("═══════════════════�
 TeleportTab:AddLabel("  说 明")
 TeleportTab:AddLabel("  点击玩家名传送到他身边")
 TeleportTab:AddLabel("  点击回到原位返回")
+TeleportTab:AddLabel("  重置传送列表清空所有数据")
 TeleportTab:AddLabel("  获取传送道具点击地面传送")
 TeleportTab:AddLabel("════════════════════════")-- ==================== 本地方块子页（双模式） ====================
 local BlockTab = Window:MakeTab({
