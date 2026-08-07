@@ -2560,7 +2560,7 @@ OtherTab:AddToggle({
     end
 })
 
--- ==================== 传送标签页（修复版） ====================
+-- ==================== 传送标签页（修复版 + 全部传送） ====================
 local TeleportTab = Window:MakeTab({
     Name = "传送",
     Icon = "rbxassetid://4483345998",
@@ -2574,23 +2574,65 @@ TeleportTab:AddLabel("═══════════════════�
 local Player = game.Players.LocalPlayer
 local Players = game:GetService("Players")
 local TeleportList = {}
-local OriginalPosition = nil
-local OriginalCFrame = nil
+local OriginalPositions = {}
+local AllTeleported = false
 local TeleportTool = nil
 local TeleportToolConnection = nil
 
-local function SaveOriginalPosition()
-    local char = Player.Character
-    if not char then return end
-    local rootPart = char:FindFirstChild("HumanoidRootPart")
-    if rootPart then
-        OriginalPosition = rootPart.Position
-        OriginalCFrame = rootPart.CFrame
-        print("已保存原位:", OriginalPosition)
-        OrionLib:MakeNotification({Name = "💾 已保存", Content = "当前位置已保存", Image = "rbxassetid://4483345998", Time = 2})
+-- 保存所有玩家原位
+local function SaveAllPositions()
+    OriginalPositions = {}
+    local count = 0
+    for _, p in pairs(Players:GetPlayers()) do
+        local char = p.Character
+        if char then
+            local rootPart = char:FindFirstChild("HumanoidRootPart")
+            if rootPart then
+                OriginalPositions[p.UserId] = rootPart.CFrame
+                count = count + 1
+            end
+        end
     end
+    print("已保存", count, "个玩家的位置")
+    OrionLib:MakeNotification({Name = "💾 已保存", Content = "已保存 " .. count .. " 个玩家位置", Image = "rbxassetid://4483345998", Time = 2})
 end
 
+-- 全部传送
+local function TeleportAllTo(targetPos)
+    if not targetPos then return end
+    local count = 0
+    for _, p in pairs(Players:GetPlayers()) do
+        local char = p.Character
+        if char then
+            local rootPart = char:FindFirstChild("HumanoidRootPart")
+            if rootPart then
+                rootPart.CFrame = CFrame.new(targetPos + Vector3.new(0, 2, 0))
+                count = count + 1
+            end
+        end
+    end
+    print("已传送", count, "个玩家")
+    OrionLib:MakeNotification({Name = "📤 全部传送", Content = "已传送 " .. count .. " 个玩家", Image = "rbxassetid://4483345998", Time = 2})
+end
+
+-- 全部回到原位
+local function TeleportAllBack()
+    local count = 0
+    for _, p in pairs(Players:GetPlayers()) do
+        local char = p.Character
+        if char then
+            local rootPart = char:FindFirstChild("HumanoidRootPart")
+            if rootPart and OriginalPositions[p.UserId] then
+                rootPart.CFrame = OriginalPositions[p.UserId]
+                count = count + 1
+            end
+        end
+    end
+    print("已回到原位", count, "个玩家")
+    OrionLib:MakeNotification({Name = "📍 全部返回", Content = count .. " 个玩家已回到原位", Image = "rbxassetid://4483345998", Time = 2})
+end
+
+-- 传送玩家列表
 local function RefreshTeleportList()
     for _, btn in pairs(TeleportList) do
         pcall(function() btn:Destroy() end)
@@ -2613,7 +2655,7 @@ local function RefreshTeleportList()
     
     for i, target in pairs(playerList) do
         local btn = TeleportTab:AddButton({
-            Name = "📤 " .. target.Name .. " (" .. (target.Team and target.Team.Name or "无队伍") .. ")",
+            Name = "📤 " .. target.Name,
             Callback = function()
                 local char = target.Character
                 if not char then
@@ -2631,14 +2673,7 @@ local function RefreshTeleportList()
                 local myRoot = myChar:FindFirstChild("HumanoidRootPart")
                 if not myRoot then return end
                 
-                if not OriginalPosition then
-                    OriginalPosition = myRoot.Position
-                    OriginalCFrame = myRoot.CFrame
-                end
-                
-                local targetPos = rootPart.Position + Vector3.new(0, 2, 0)
-                myRoot.CFrame = CFrame.new(targetPos)
-                
+                myRoot.CFrame = CFrame.new(rootPart.Position + Vector3.new(0, 2, 0))
                 print("已传送到:", target.Name)
                 OrionLib:MakeNotification({Name = "📤 已传送", Content = "已传送到 " .. target.Name, Image = "rbxassetid://4483345998", Time = 2})
             end
@@ -2647,33 +2682,52 @@ local function RefreshTeleportList()
     end
 end
 
+-- 重置传送列表
 local function ResetTeleportList()
     for _, btn in pairs(TeleportList) do
         pcall(function() btn:Destroy() end)
     end
     TeleportList = {}
-    OriginalPosition = nil
-    OriginalCFrame = nil
+    OriginalPositions = {}
+    AllTeleported = false
     print("传送列表已重置")
     OrionLib:MakeNotification({Name = "🔄 已重置", Content = "传送列表已重置", Image = "rbxassetid://4483345998", Time = 2})
     RefreshTeleportList()
 end
 
+-- ====== 菜单按钮 ======
 TeleportTab:AddButton({
-    Name = "📍 回到原位",
+    Name = "💾 保存所有玩家位置",
     Callback = function()
-        if not OriginalPosition then
-            OrionLib:MakeNotification({Name = "⚠️ 提示", Content = "请先保存原位", Image = "rbxassetid://4483345998", Time = 2})
-            return
-        end
+        SaveAllPositions()
+    end
+})
+
+TeleportTab:AddButton({
+    Name = "📤 全部传送到我这里",
+    Callback = function()
         local char = Player.Character
         if not char then return end
         local rootPart = char:FindFirstChild("HumanoidRootPart")
-        if rootPart then
-            rootPart.CFrame = OriginalCFrame or CFrame.new(OriginalPosition)
-            print("已回到原位")
-            OrionLib:MakeNotification({Name = "📍 已回到原位", Content = "已回到原位", Image = "rbxassetid://4483345998", Time = 2})
+        if not rootPart then
+            OrionLib:MakeNotification({Name = "❌ 失败", Content = "找不到你的位置", Image = "rbxassetid://4483345998", Time = 2})
+            return
         end
+        if not OriginalPositions or next(OriginalPositions) == nil then
+            SaveAllPositions()
+        end
+        TeleportAllTo(rootPart.Position)
+    end
+})
+
+TeleportTab:AddButton({
+    Name = "📍 全部回到原位",
+    Callback = function()
+        if not OriginalPositions or next(OriginalPositions) == nil then
+            OrionLib:MakeNotification({Name = "⚠️ 提示", Content = "请先保存所有玩家位置", Image = "rbxassetid://4483345998", Time = 2})
+            return
+        end
+        TeleportAllBack()
     end
 })
 
@@ -2753,8 +2807,7 @@ TeleportTab:AddButton({
 TeleportTab:AddLabel("════════════════════════")
 TeleportTab:AddLabel("  说 明")
 TeleportTab:AddLabel("  点击玩家名传送到他身边")
-TeleportTab:AddLabel("  点击回到原位返回")
-TeleportTab:AddLabel("  重置传送列表清空所有数据")
+TeleportTab:AddLabel("  保存位置后可以全部传送/返回")
 TeleportTab:AddLabel("  获取传送道具点击地面传送")
 TeleportTab:AddLabel("════════════════════════")-- ==================== 本地方块子页（自动生成 + 速度调节 + 透明度） ====================
 local BlockTab = Window:MakeTab({
