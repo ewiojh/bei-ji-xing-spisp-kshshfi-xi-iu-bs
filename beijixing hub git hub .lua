@@ -2092,7 +2092,7 @@ Item2Tab:AddLabel("  说 明")
 Item2Tab:AddLabel("  识别所有可拾取道具")
 Item2Tab:AddLabel("  方框和高亮自动适配大小")
 Item2Tab:AddLabel("  每个功能独立开关")
-Item2Tab:AddLabel("════════════════════════")-- ==================== 背景音乐加载器（拖动条音量0-100） ====================
+Item2Tab:AddLabel("════════════════════════")-- ==================== 背景音乐加载器（悬浮球 + 拖动条0-100） ====================
 local MusicTab = Window:MakeTab({
     Name = "背景音乐",
     Icon = "rbxassetid://4483345998",
@@ -2110,7 +2110,7 @@ MusicTab:AddButton({
             local Player = game.Players.LocalPlayer
             local CurrentSound = nil
             local MusicUI = nil
-            local currentVolume = 50
+            local currentVolume = 80
             local isLoop = true
 
             local function CreateMusicUI()
@@ -2123,7 +2123,6 @@ MusicTab:AddButton({
                 screenGui.Name = "MusicBall"
                 screenGui.Parent = game:GetService("CoreGui")
                 
-                -- 悬浮球
                 local ball = Instance.new("TextButton")
                 ball.Name = "MusicBall"
                 ball.Size = UDim2.new(0, 55, 0, 55)
@@ -2142,11 +2141,10 @@ MusicTab:AddButton({
                 ballCorner.CornerRadius = UDim.new(1, 0)
                 ballCorner.Parent = ball
                 
-                -- 菜单面板
                 local menuFrame = Instance.new("Frame")
                 menuFrame.Name = "MenuFrame"
-                menuFrame.Size = UDim2.new(0, 300, 0, 320)
-                menuFrame.Position = UDim2.new(0.5, -150, 0.5, -160)
+                menuFrame.Size = UDim2.new(0, 300, 0, 300)
+                menuFrame.Position = UDim2.new(0.5, -150, 0.5, -150)
                 menuFrame.BackgroundColor3 = Color3.fromRGB(20, 20, 30)
                 menuFrame.BackgroundTransparency = 0.1
                 menuFrame.BorderSizePixel = 2
@@ -2160,7 +2158,6 @@ MusicTab:AddButton({
                 menuCorner.CornerRadius = UDim.new(0, 12)
                 menuCorner.Parent = menuFrame
                 
-                -- 标题栏
                 local titleBar = Instance.new("Frame")
                 titleBar.Size = UDim2.new(1, 0, 0, 35)
                 titleBar.Position = UDim2.new(0, 0, 0, 0)
@@ -2195,7 +2192,6 @@ MusicTab:AddButton({
                 minBtn.BorderSizePixel = 0
                 minBtn.Parent = titleBar
                 
-                -- 输入框
                 local idInput = Instance.new("TextBox")
                 idInput.Size = UDim2.new(1, -20, 0, 30)
                 idInput.Position = UDim2.new(0, 10, 0, 45)
@@ -2209,7 +2205,6 @@ MusicTab:AddButton({
                 idInput.TextScaled = true
                 idInput.Parent = menuFrame
                 
-                -- 播放/停止按钮
                 local playBtn = Instance.new("TextButton")
                 playBtn.Size = UDim2.new(0, 80, 0, 30)
                 playBtn.Position = UDim2.new(0.5, -85, 0, 85)
@@ -2232,7 +2227,6 @@ MusicTab:AddButton({
                 stopBtn.BorderSizePixel = 0
                 stopBtn.Parent = menuFrame
                 
-                -- 循环切换
                 local loopBtn = Instance.new("TextButton")
                 loopBtn.Size = UDim2.new(0, 80, 0, 28)
                 loopBtn.Position = UDim2.new(0.5, -40, 0, 125)
@@ -2244,10 +2238,9 @@ MusicTab:AddButton({
                 loopBtn.BorderSizePixel = 0
                 loopBtn.Parent = menuFrame
                 
-                -- ====== 拖动条音量（0-100） ======
                 local volTrack = Instance.new("Frame")
                 volTrack.Size = UDim2.new(0.8, 0, 0, 20)
-                volTrack.Position = UDim2.new(0.1, 0, 0, 175)
+                volTrack.Position = UDim2.new(0.1, 0, 0, 170)
                 volTrack.BackgroundColor3 = Color3.fromRGB(38, 38, 48)
                 volTrack.BorderSizePixel = 0
                 volTrack.Parent = menuFrame
@@ -2257,7 +2250,7 @@ MusicTab:AddButton({
                 volTrackCorner.Parent = volTrack
                 
                 local volFill = Instance.new("Frame")
-                volFill.Size = UDim2.new(0.5, 0, 1, 0)
+                volFill.Size = UDim2.new(0.8, 0, 1, 0)
                 volFill.BackgroundColor3 = Color3.fromRGB(0, 229, 255)
                 volFill.BorderSizePixel = 0
                 volFill.Parent = volTrack
@@ -2268,15 +2261,14 @@ MusicTab:AddButton({
                 
                 local volLabel = Instance.new("TextLabel")
                 volLabel.Size = UDim2.new(0.8, 0, 0, 25)
-                volLabel.Position = UDim2.new(0.1, 0, 0, 205)
-                volLabel.Text = "50%"
+                volLabel.Position = UDim2.new(0.1, 0, 0, 200)
+                volLabel.Text = "80%"
                 volLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
                 volLabel.TextSize = 14
                 volLabel.Font = Enum.Font.GothamBold
                 volLabel.BackgroundTransparency = 1
                 volLabel.Parent = menuFrame
                 
-                -- 拖动条控制
                 local isDragging = false
                 
                 local function UpdateVolume(relX)
@@ -2308,7 +2300,6 @@ MusicTab:AddButton({
                     end
                 end)
                 
-                -- ====== 功能函数 ======
                 local function PlayMusic(id)
                     if not id or id == "" then
                         print("请输入音频ID")
@@ -2345,7 +2336,6 @@ MusicTab:AddButton({
                     print("音乐已停止")
                 end
                 
-                -- 球点击切换菜单
                 ball.MouseButton1Click:Connect(function()
                     menuFrame.Visible = not menuFrame.Visible
                 end)
@@ -2376,7 +2366,6 @@ MusicTab:AddButton({
                     end
                 end)
                 
-                -- 防止删除前缀
                 idInput:GetPropertyChangedSignal("Text"):Connect(function()
                     if not string.find(idInput.Text, "rbxassetid://") then
                         idInput.Text = "rbxassetid://"
@@ -2388,7 +2377,7 @@ MusicTab:AddButton({
             end
             
             CreateMusicUI()
-            print("背景音乐悬浮球已加载（拖动条0-100）")
+            print("背景音乐悬浮球已加载")
         ]])()
         OrionLib:MakeNotification({Name = "⚡ 已加载", Content = "背景音乐悬浮球已加载", Image = "rbxassetid://4483345998", Time = 2})
     end
@@ -2400,6 +2389,176 @@ MusicTab:AddLabel("  点击按钮加载悬浮球")
 MusicTab:AddLabel("  点击⚡球展开菜单")
 MusicTab:AddLabel("  拖动条控制音量0-100%")
 MusicTab:AddLabel("════════════════════════")
+
+-- ==================== 其他标签页 ====================
+local OtherTab = Window:MakeTab({
+    Name = "其他",
+    Icon = "rbxassetid://4483345998",
+    PremiumOnly = false
+})
+
+OtherTab:AddLabel("════════════════════════")
+OtherTab:AddLabel("  坐 下 / 站 立")
+OtherTab:AddLabel("════════════════════════")
+
+local SeatPart = nil
+
+OtherTab:AddButton({
+    Name = "立即坐下",
+    Callback = function()
+        local char = Player.Character
+        if not char then return end
+        local humanoid = char:FindFirstChild("Humanoid")
+        if not humanoid then return end
+        
+        if humanoid.SeatPart then
+            humanoid.Sit = false
+            print("已站立")
+            OrionLib:MakeNotification({Name = "🧍 已站立", Content = "已站立", Image = "rbxassetid://4483345998", Time = 1})
+            return
+        end
+        
+        local rootPart = char:FindFirstChild("HumanoidRootPart")
+        if not rootPart then return end
+        
+        SeatPart = Instance.new("Part")
+        SeatPart.Name = "TempSeat"
+        SeatPart.Size = Vector3.new(2, 0.5, 2)
+        SeatPart.Position = rootPart.Position - Vector3.new(0, 0.5, 0)
+        SeatPart.Anchored = true
+        SeatPart.Transparency = 1
+        SeatPart.CanCollide = false
+        SeatPart.Parent = workspace
+        
+        humanoid.Sit = true
+        humanoid.SeatPart = SeatPart
+        
+        print("已坐下")
+        OrionLib:MakeNotification({Name = "🪑 已坐下", Content = "已坐下", Image = "rbxassetid://4483345998", Time = 1})
+    end
+})
+
+OtherTab:AddButton({
+    Name = "立即站立",
+    Callback = function()
+        local char = Player.Character
+        if not char then return end
+        local humanoid = char:FindFirstChild("Humanoid")
+        if not humanoid then return end
+        
+        humanoid.Sit = false
+        humanoid.SeatPart = nil
+        
+        if SeatPart then
+            SeatPart:Destroy()
+            SeatPart = nil
+        end
+        
+        print("已站立")
+        OrionLib:MakeNotification({Name = "🧍 已站立", Content = "已站立", Image = "rbxassetid://4483345998", Time = 1})
+    end
+})
+
+OtherTab:AddLabel("════════════════════════")
+OtherTab:AddLabel("  跳 高 距 离")
+OtherTab:AddLabel("════════════════════════")
+
+local JumpPowerEnabled = false
+local OriginalJumpPower = 50
+
+OtherTab:AddToggle({
+    Name = "开启自定义跳高",
+    Default = false,
+    Callback = function(Value)
+        JumpPowerEnabled = Value
+        local char = Player.Character
+        if not char then return end
+        local humanoid = char:FindFirstChild("Humanoid")
+        if not humanoid then return end
+        
+        if Value then
+            OriginalJumpPower = humanoid.JumpPower
+            humanoid.JumpPower = 80
+            print("跳高已开启，当前跳高:", humanoid.JumpPower)
+            OrionLib:MakeNotification({Name = "✅ 已开启", Content = "跳高已开启", Image = "rbxassetid://4483345998", Time = 2})
+        else
+            humanoid.JumpPower = OriginalJumpPower
+            print("跳高已关闭，恢复默认:", humanoid.JumpPower)
+            OrionLib:MakeNotification({Name = "❌ 已关闭", Content = "跳高已关闭", Image = "rbxassetid://4483345998", Time = 2})
+        end
+    end
+})
+
+OtherTab:AddSlider({
+    Name = "跳高高度 (上限120)",
+    Min = 20,
+    Max = 120,
+    Default = 80,
+    Color = Color3.fromRGB(100, 200, 255),
+    Increment = 1,
+    ValueName = "高度",
+    Callback = function(Value)
+        if JumpPowerEnabled then
+            local char = Player.Character
+            if not char then return end
+            local humanoid = char:FindFirstChild("Humanoid")
+            if humanoid then
+                humanoid.JumpPower = Value
+                print("跳高高度已设为:", Value)
+            end
+        else
+            print("请先开启自定义跳高")
+        end
+    end
+})
+
+OtherTab:AddLabel("════════════════════════")
+OtherTab:AddLabel("  趴 下")
+OtherTab:AddLabel("════════════════════════")
+
+local ProneEnabled = false
+local ProneConnection = nil
+
+OtherTab:AddToggle({
+    Name = "开启趴下",
+    Default = false,
+    Callback = function(Value)
+        ProneEnabled = Value
+        local char = Player.Character
+        if not char then return end
+        local humanoid = char:FindFirstChild("Humanoid")
+        local rootPart = char:FindFirstChild("HumanoidRootPart")
+        if not humanoid or not rootPart then return end
+        
+        if Value then
+            humanoid:ChangeState(Enum.HumanoidStateType.Physics)
+            rootPart.Size = Vector3.new(2, 0.5, 4)
+            rootPart.Position = rootPart.Position - Vector3.new(0, 1, 0)
+            
+            ProneConnection = game:GetService("RunService").Heartbeat:Connect(function()
+                if not ProneEnabled then return end
+                local char = Player.Character
+                if not char then return end
+                local rootPart = char:FindFirstChild("HumanoidRootPart")
+                if rootPart then
+                    rootPart.Size = Vector3.new(2, 0.5, 4)
+                end
+            end)
+            print("趴下已开启")
+            OrionLib:MakeNotification({Name = "✅ 已开启", Content = "趴下已开启", Image = "rbxassetid://4483345998", Time = 2})
+        else
+            if ProneConnection then
+                ProneConnection:Disconnect()
+                ProneConnection = nil
+            end
+            rootPart.Size = Vector3.new(2, 2, 2)
+            rootPart.Position = rootPart.Position + Vector3.new(0, 1, 0)
+            humanoid:ChangeState(Enum.HumanoidStateType.Running)
+            print("趴下已关闭")
+            OrionLib:MakeNotification({Name = "❌ 已关闭", Content = "趴下已关闭", Image = "rbxassetid://4483345998", Time = 2})
+        end
+    end
+})
 
 -- ==================== 翻译脚本标签页 ====================
 local TranslateTab = Window:MakeTab({
